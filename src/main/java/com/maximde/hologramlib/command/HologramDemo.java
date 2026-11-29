@@ -704,15 +704,16 @@ public final class HologramDemo {
         };
     }
 
-    // same scores every time, with ties
+    // same scores every time, the first famous name ties with the viewer
     private static List<Entry> fakeEntries(Player player, String board) {
-        Random random = new Random(board.hashCode());
+        int[] scores = new Random(board.hashCode()).ints(0, 1000).distinct().limit(30).toArray();
         List<Entry> entries = new ArrayList<>();
-        entries.add(new Entry(player.getUniqueId(), player.getName(), random.nextInt(25), "<gray>[<gold>VIP<gray>] "));
+        entries.add(new Entry(player.getUniqueId(), player.getName(), scores[0], "<gray>[<gold>VIP<gray>] "));
         for (int index = 0; index < 29; index++) {
             String name = index < FAMOUS_NAMES.size() ? FAMOUS_NAMES.get(index) : "Player" + index;
             String rank = index % 4 == 0 ? "<gray>[<aqua>MVP<gray>] " : "";
-            entries.add(new Entry(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name, random.nextInt(25), rank));
+            int score = index == 0 ? scores[0] : scores[index + 1];
+            entries.add(new Entry(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name, score, rank));
         }
         return List.copyOf(entries);
     }
