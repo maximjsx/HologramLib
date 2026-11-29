@@ -35,8 +35,16 @@ public final class Messages {
         return new Messages(bundled(plugin));
     }
 
+    public void send(CommandSender sender, Message message, TagResolver... placeholders) {
+        send(sender, message.key(), placeholders);
+    }
+
+    /**
+     * @deprecated Use {@link #send(CommandSender, Message, TagResolver...)}, a typo in a key fails to compile there.
+     */
+    @Deprecated
     public void send(CommandSender sender, String key, TagResolver... placeholders) {
-        sender.sendMessage(MiniMessage.toLegacy(text("prefix") + text(key), placeholders));
+        sender.sendMessage(MiniMessage.toLegacy(text(Message.PREFIX.key()) + text(key), placeholders));
     }
 
     private String text(String key) {
