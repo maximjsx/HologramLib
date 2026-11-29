@@ -61,9 +61,7 @@ public final class HologramCommand implements TabExecutor {
             HologramData.Type.TEXT, "create <id> text <text>",
             HologramData.Type.ITEM, "create <id> item [item]",
             HologramData.Type.BLOCK, "create <id> block <block>");
-    /**
-     * Old names which still work but are not suggested
-     */
+    // Accepted but not suggested, text is the old name of content.
     private static final Map<String, String> ALIASES = Map.of("text", "content");
     private static final String NEW_ID = "hologram";
     private static final String COPY_SUFFIX = "_copy";
@@ -72,9 +70,6 @@ public final class HologramCommand implements TabExecutor {
     private record Subcommand(String usage, int minArgs, boolean playersOnly,
                               BiConsumer<CommandSender, Call> handler, Completer completer) {}
 
-    /**
-     * @param label what the sender typed instead of hologramlib, like holo
-     */
     private record Call(String label, String[] args) {
         String arg(int index) {
             return args[index];
@@ -89,9 +84,7 @@ public final class HologramCommand implements TabExecutor {
     private interface Completer {
         Completer NONE = (position, args) -> List.of();
 
-        /**
-         * @param position the argument being typed, 1 is the one right after the subcommand
-         */
+        // position 1 is the argument right after the subcommand
         List<String> complete(int position, String[] args);
     }
 
@@ -188,9 +181,6 @@ public final class HologramCommand implements TabExecutor {
         messages.send(sender, Message.USAGE, unparsed("label", call.label()), unparsed("usage", usage(call, subcommand)));
     }
 
-    /**
-     * The usage of create depends on the type, the others are fixed
-     */
     private String usage(Call call, Subcommand subcommand) {
         if (subcommand == subcommands.get("create") && call.length() > 2) {
             Optional<HologramData.Type> type = Enums.parse(HologramData.Type.class, call.arg(2));
@@ -334,13 +324,10 @@ public final class HologramCommand implements TabExecutor {
                 unparsed("source", importer.getName()), unparsed("skipped", String.valueOf(skipped)));
     }
 
-    /**
-     * @param value how the new value is shown in the reply
-     */
-    private void edit(CommandSender sender, Call call, String property, String value, UnaryOperator<HologramData> change) {
+    private void edit(CommandSender sender, Call call, String property, String shownValue, UnaryOperator<HologramData> change) {
         HologramData data = require(call.arg(1));
         save(change.apply(data));
-        messages.send(sender, Message.UPDATED, unparsed("id", data.id()), unparsed("property", property), unparsed("value", value));
+        messages.send(sender, Message.UPDATED, unparsed("id", data.id()), unparsed("property", property), unparsed("value", shownValue));
     }
 
     private void sendEditButtons(CommandSender sender, String label, String id) {
@@ -369,9 +356,6 @@ public final class HologramCommand implements TabExecutor {
         return id;
     }
 
-    /**
-     * @return {@code base} if nothing uses it yet, otherwise {@code base} followed by the lowest free number
-     */
     private String freeId(String base) {
         if (!holograms.exists(base)) return base;
         int number = 2;
@@ -418,9 +402,6 @@ public final class HologramCommand implements TabExecutor {
         };
     }
 
-    /**
-     * The current text, item or block, so it can be edited instead of typed again
-     */
     private List<String> contentSuggestions(HologramData data, String[] args) {
         return switch (data.type()) {
             case TEXT -> List.of(displayContent(data.content()));
@@ -433,9 +414,6 @@ public final class HologramCommand implements TabExecutor {
         return idThen((data, args) -> values.apply(data));
     }
 
-    /**
-     * Completes the hologram id first, then what {@code values} returns for that hologram
-     */
     private Completer idThen(ValueCompleter values) {
         return (position, args) -> switch (position) {
             case 1 -> hologramIds();
@@ -483,9 +461,6 @@ public final class HologramCommand implements TabExecutor {
         return held.getKey().toString();
     }
 
-    /**
-     * Shows line breaks the way they are typed
-     */
     private static String displayContent(String content) {
         return content.replace("<newline>", "\\n");
     }

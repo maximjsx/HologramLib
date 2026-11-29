@@ -53,9 +53,8 @@ public class PlayerUtils {
     public static void loadPlaceholders() {
         try {
             getPlayerHead(UUID.fromString(PLACEHOLDER_PROFILE));
-            Bukkit.getLogger().info("[HologramLib] Placeholder head loaded!");
-        } catch (Exception e) {
-            Bukkit.getLogger().log(Level.WARNING, "[HologramLib] Failed to load placeholder head: " + e.getMessage());
+        } catch (Exception exception) {
+            Bukkit.getLogger().log(Level.WARNING, "Failed to load the placeholder head", exception);
         }
     }
 
@@ -65,8 +64,8 @@ public class PlayerUtils {
             return CompletableFuture.completedFuture(cached.get());
         }
         return CompletableFuture.supplyAsync(() -> getPlayerHead(uuid))
-                .exceptionally(ex -> {
-                    Bukkit.getLogger().log(Level.WARNING, "Failed to load player head async for " + uuid + ": " + ex.getMessage());
+                .exceptionally(exception -> {
+                    Bukkit.getLogger().log(Level.WARNING, "Failed to load player head async for " + uuid, exception);
                     return null;
                 });
     }
@@ -82,8 +81,8 @@ public class PlayerUtils {
             }
             URL url = new URI(skinUrl).toURL();
             textures.setSkin(url);
-        } catch (IOException | URISyntaxException e) {
-            Bukkit.getLogger().log(Level.WARNING, "Failed to set skin texture: " + e.getMessage());
+        } catch (IOException | URISyntaxException exception) {
+            Bukkit.getLogger().log(Level.WARNING, "Failed to set skin texture", exception);
         }
         profile.setTextures(textures);
         return profile;
@@ -154,8 +153,8 @@ public class PlayerUtils {
             Bukkit.getLogger().log(Level.WARNING, "Timeout while fetching UUID for " + key);
         } catch (IOException e) {
             Bukkit.getLogger().log(Level.WARNING, "Network error while fetching UUID for " + key + ": " + e.getMessage());
-        } catch (Exception e) {
-            Bukkit.getLogger().log(Level.WARNING, "Error fetching UUID for " + key + ": " + e.getMessage());
+        } catch (Exception exception) {
+            Bukkit.getLogger().log(Level.WARNING, "Error fetching UUID for " + key, exception);
         }
 
         Optional<UUID> result = Optional.empty();
@@ -229,8 +228,8 @@ public class PlayerUtils {
             }
 
             return result;
-        } catch (Exception e) {
-            Bukkit.getLogger().log(Level.WARNING, "Failed to generate player head for " + uuid + ": " + e.getMessage());
+        } catch (Exception exception) {
+            Bukkit.getLogger().log(Level.WARNING, "Failed to generate player head for " + uuid, exception);
             synchronized (playerHeadCache) {
                 playerHeadCache.put(uuid, Optional.empty());
             }
@@ -282,8 +281,8 @@ public class PlayerUtils {
             Bukkit.getLogger().log(Level.WARNING, "Timeout while downloading skin from: " + playerSkinUrl);
         } catch (IOException e) {
             Bukkit.getLogger().log(Level.WARNING, "IO error while reading skin from " + playerSkinUrl + ": " + e.getMessage());
-        } catch (Exception e) {
-            Bukkit.getLogger().log(Level.WARNING, "Error processing skin from " + playerSkinUrl + ": " + e.getMessage());
+        } catch (Exception exception) {
+            Bukkit.getLogger().log(Level.WARNING, "Error processing skin from " + playerSkinUrl, exception);
         } finally {
             if (skin != null) {
                 skin.flush();
@@ -354,8 +353,8 @@ public class PlayerUtils {
             Bukkit.getLogger().log(Level.WARNING, "Timeout while fetching skin URL for " + uuid);
         } catch (IOException e) {
             Bukkit.getLogger().log(Level.WARNING, "Network error while fetching skin URL for " + uuid + ": " + e.getMessage());
-        } catch (Exception e) {
-            Bukkit.getLogger().log(Level.WARNING, "Error fetching skin URL for " + uuid + ": " + e.getMessage());
+        } catch (Exception exception) {
+            Bukkit.getLogger().log(Level.WARNING, "Error fetching skin URL for " + uuid, exception);
         } finally {
             if (reader != null) {
                 try {

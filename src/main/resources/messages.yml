@@ -63,7 +63,8 @@ help: |-
   <white>/<label> create \<id> block \<block></white> <gray>block hologram
   <white>/<label> content \<id> \<content></white> <gray>changes the text, item or block
   <white>/<label> info \<id></white> <gray>shows every setting
-  <white>/<label> list</white> <gray>all holograms, <white>near [radius]</white> only close ones
+  <white>/<label> list</white> <gray>all holograms
+  <white>/<label> near [radius]</white> <gray>holograms close to you
   <white>/<label> tp \<id></white> <gray>teleports you to it
   <white>/<label> movehere \<id></white> <gray>moves it to you
   <white>/<label> copy \<id> \<new id></white> <gray>copies it to where you stand

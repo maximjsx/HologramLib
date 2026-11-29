@@ -38,10 +38,7 @@ public final class Messages {
 
     private static final String FILE_NAME = "messages.yml";
     private static final String BACKUP_NAME = "messages.yml.old";
-    /**
-     * Raised in the bundled messages.yml only when old files would show wrong text, like a placeholder syntax change.
-     * New keys alone need no bump, missing keys fall back to the bundled text.
-     */
+    // Bump it in messages.yml only when old files would show wrong text. New keys need no bump, missing keys fall back to the bundled text.
     private static final String VERSION_KEY = "version";
     private static final long LOAD_TIMEOUT_SECONDS = 10;
 
@@ -62,15 +59,7 @@ public final class Messages {
     }
 
     public void send(CommandSender sender, Message message, TagResolver... placeholders) {
-        send(sender, message.key(), placeholders);
-    }
-
-    /**
-     * @deprecated Use {@link #send(CommandSender, Message, TagResolver...)}, a typo in a key fails to compile there.
-     */
-    @Deprecated
-    public void send(CommandSender sender, String key, TagResolver... placeholders) {
-        sender.sendMessage(legacy(text(Message.PREFIX.key()) + text(key), placeholders));
+        sender.sendMessage(legacy(text(Message.PREFIX.key()) + text(message.key()), placeholders));
     }
 
     /**

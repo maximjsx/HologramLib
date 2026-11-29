@@ -24,6 +24,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.logging.Level;
 
 
 @Getter
@@ -99,7 +100,7 @@ public class ItemHologram extends Hologram<ItemHologram> {
 
             return this;
         } catch (Exception exception) {
-            Bukkit.getLogger().warning("Failed to set player head in ItemHologram: " + exception.getMessage());
+            Bukkit.getLogger().log(Level.WARNING, "Failed to set player head in ItemHologram", exception);
             return this;
         }
     }
@@ -124,7 +125,7 @@ public class ItemHologram extends Hologram<ItemHologram> {
 
             return this;
         } catch (Exception exception) {
-            Bukkit.getLogger().warning("Failed to set base64 head in ItemHologram: " + exception.getMessage());
+            Bukkit.getLogger().log(Level.WARNING, "Failed to set base64 head in ItemHologram", exception);
             return this;
         }
     }
@@ -152,7 +153,7 @@ public class ItemHologram extends Hologram<ItemHologram> {
 
             return this;
         } catch (Exception exception) {
-            Bukkit.getLogger().warning("Failed to set URL head in ItemHologram: " + exception.getMessage());
+            Bukkit.getLogger().log(Level.WARNING, "Failed to set URL head in ItemHologram", exception);
             return this;
         }
     }

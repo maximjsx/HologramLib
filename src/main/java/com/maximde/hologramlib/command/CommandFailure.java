@@ -8,9 +8,6 @@ final class CommandFailure extends RuntimeException {
 
     private final Message reply;
     private final TagResolver[] placeholders;
-    /**
-     * True when an argument is missing or malformed, the command then also shows its usage
-     */
     private final boolean showUsage;
 
     CommandFailure(Message reply, TagResolver... placeholders) {

@@ -29,25 +29,25 @@
 
 ## Features
 - **Types**    
-Text • Blocks • Items • Leaderboards (classic, paged, switchable, single display) • Podium • Progress bars • Paged holograms • Hover menus • Particle text and images • Item labels  
+Text, blocks, items, leaderboards (classic, paged, switchable, single display), podium, progress bars, paged holograms, hover menus, particle text and images, item labels  
 
 - **Dynamic Content**  
-MiniMessage formatting • Per-player text, with or without PlaceholderAPI • PlaceholderAPI that only sends a packet when a viewer's text changed • ItemsAdder emojis
+MiniMessage formatting, per-player text with or without PlaceholderAPI, ItemsAdder emojis. With PlaceholderAPI a packet is only sent when a viewer's text changed
 
 - **Animations**  
 Text presets: typing, blink, moving gradient, shine, scramble, rainbow, reveal, cycle  
 Motion presets: spin, floating, bounce, pulse, stretch, swing, shake, jelly, pop in/out, or your own keyframes. Interpolated on the client, one packet per keyframe instead of per tick  
-Path animations • Transitions (flip, turn, squash, pop, slide, flap, drop, spin) • Shatter effect
+Path animations, transitions (flip, turn, squash, pop, slide, flap, drop, spin), shatter effect
 
 - **Mechanics**  
-Entity attachment • Per-player visibility • View permission and view conditions • View distance control • Click boxes with a cancellable `HologramInteractEvent`
+Entity attachment, per-player visibility, view permission and view conditions, view distance control, click boxes with a cancellable `HologramInteractEvent`
 
 - **Standalone plugin**  
-Persistent holograms in `holograms.yml`, saved off the main thread with a backup • `/hologramlib` command • Click actions • Import from DecentHolograms, FancyHolograms and HolographicDisplays    
+Persistent holograms in `holograms.yml`, saved off the main thread with a backup, `/hologramlib` command, click actions, import from DecentHolograms, FancyHolograms and HolographicDisplays    
 
 ---
 
-## ⚙️ Technical Specifications
+## Technical specifications
 
 **Compatibility**  
 | Software | Versions       | 
@@ -63,24 +63,60 @@ Persistent holograms in `holograms.yml`, saved off the main thread with a backup
 - [PacketEvents](https://www.spigotmc.org/resources/80279/) 2.14.0 or newer (Required)
 
 If you want to learn how to use HologramLib in your plugin, check out the detailed guide here:  
-👉 [HologramLib Wiki](https://github.com/maximjsx/HologramLib/wiki)
+[HologramLib Wiki](https://github.com/maximjsx/HologramLib/wiki)
 
 ---
 
 ## Integration
 
-**Step 1: Add Dependency**
+**Step 1: Add the dependency**
+```kotlin
+repositories {
+    maven("https://jitpack.io")
+}
+
+dependencies {
+    compileOnly("com.github.maximjsx:HologramLib:1.8.5.1")
+}
+```
+
+<details>
+<summary>Gradle (Groovy)</summary>
+
 ```gradle
 repositories {
     maven { url 'https://jitpack.io' }
 }
 
 dependencies {
-    implementation 'com.github.maximjsx:HologramLib:1.8.5.1'
+    compileOnly 'com.github.maximjsx:HologramLib:1.8.5.1'
 }
 ```
 
-**Step 2: Basic Implementation**
+</details>
+
+<details>
+<summary>Maven</summary>
+
+```xml
+<repository>
+    <id>jitpack.io</id>
+    <url>https://jitpack.io</url>
+</repository>
+
+<dependency>
+    <groupId>com.github.maximjsx</groupId>
+    <artifactId>HologramLib</artifactId>
+    <version>1.8.5.1</version>
+    <scope>provided</scope>
+</dependency>
+```
+
+</details>
+
+Shading HologramLib is not recommended. Install it on the server and add `depend: [HologramLib]` to your `plugin.yml`.
+
+**Step 2: Spawn a hologram**
 ```java
 HologramManager manager = HologramLib.getManager().orElseThrow();
 
@@ -121,11 +157,12 @@ Permission `hologramlib.admin`, aliases `/holo` and `/hl`.
 | `/holo create <id> <text\|item\|block> [content]` | Creates a saved hologram where you stand |
 | `/holo delete\|info\|tp\|movehere <id>` | Manage a hologram |
 | `/holo copy <id> <new id>` | Copies a hologram |
-| `/holo list` • `/holo near [radius]` | Lists holograms |
+| `/holo list`, `/holo near [radius]` | Lists all holograms or the ones close to you |
 | `/holo content\|scale\|billboard\|background\|shadow\|placeholders\|permission <id> <value>` | Edits a hologram |
-| `/holo action <id> add <type:data>` • `/holo action <id> clear` | Click actions: `message`, `command`, `console`, `sound`, `teleport`, `connect`, `permission`, e.g. `command:spawn` |
+| `/holo action <id> add <type:data>`, `/holo action <id> clear` | Click actions: `message`, `command`, `console`, `sound`, `teleport`, `connect`, `permission`, e.g. `command:spawn` |
 | `/holo import <decentholograms\|fancyholograms\|holographicdisplays>` | Imports holograms from another plugin |
 | `/holo demo [clear]` | Spawns a showcase of every feature |
+| `/holo help` | Lists every command |
 
 ---
 
@@ -135,9 +172,8 @@ Permission `hologramlib.admin`, aliases `/holo` and `/hl`.
 
 | Resource | Description | 
 |----------|-------------|
-| [📖 Complete Wiki](https://github.com/maximjsx/HologramLib/wiki) | Setup guides • Detailed examples • Best practices |
-| [💡 Example Plugin](https://github.com/HologramLib/ExamplePlugin) | Production-ready implementations |
-| [🎥 Tutorial Series](https://github.com/maximjsx/HologramLib) | Video walkthroughs (Coming Soon) |
+| [Wiki](https://github.com/maximjsx/HologramLib/wiki) | Setup guides and detailed examples |
+| [Example plugin](https://github.com/HologramLib/ExamplePlugin) | A plugin using the API |
 
 ---
 
