@@ -157,9 +157,10 @@ Permission `hologramlib.admin`, aliases `/holo` and `/hl`.
 - ✔️ Particle holograms
 - ✔️ Import from DecentHolograms, FancyHolograms and HolographicDisplays
 - ✔️ Player heads as object components (`<head:name>`, no resource pack, 1.21.9+)
+- ✔️ Flicker-free page switching in `PagedLeaderboard` and `SwitchableLeaderboard`
 
 **Next**
-- More leaderboard options, `SwitchableLeaderboard` without flicker
+- More leaderboard options
 - `HologramSpawnEvent` and `HologramRemoveEvent`
 - Multi-line editing in `/holo` (`line add|set|remove`), `/holo reload`
 - Paged holograms and menus for saved holograms

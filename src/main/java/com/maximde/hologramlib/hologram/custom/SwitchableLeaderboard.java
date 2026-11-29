@@ -2,9 +2,11 @@ package com.maximde.hologramlib.hologram.custom;
 
 import com.maximde.hologramlib.hologram.HologramManager;
 import com.maximde.hologramlib.hologram.InteractionBox;
+import com.maximde.hologramlib.hologram.ItemHologram;
 import com.maximde.hologramlib.hologram.TextHologram;
 import com.maximde.hologramlib.utils.BukkitTasks;
 import com.maximde.hologramlib.utils.Vector3F;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -15,6 +17,8 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 
 /**
@@ -33,7 +37,8 @@ public class SwitchableLeaderboard implements HologramManager.Events {
     private final Map<String, StatMode> statModes = new LinkedHashMap<>();
     private final List<StateButton> stateButtons = new ArrayList<>();
 
-    private final Map<UUID, PlayerState> playerStates = new HashMap<>();
+    // read on netty threads by the text providers
+    private final Map<UUID, PlayerState> playerStates = new ConcurrentHashMap<>();
 
     private Location baseLocation;
     private boolean spawned = false;
@@ -78,13 +83,13 @@ public class SwitchableLeaderboard implements HologramManager.Events {
      * Represents a player's current state across all state dimensions
      */
     private static class PlayerState {
-        private final Map<String, Integer> buttonStates = new HashMap<>();
+        private final Map<String, Integer> buttonStates = new ConcurrentHashMap<>();
         @Getter
         @Setter
-        private String currentStatMode;
+        private volatile String currentStatMode;
         @Setter
         @Getter
-        private int currentPage = 0;
+        private volatile int currentPage = 0;
 
         public PlayerState(String initialStatMode) {
             this.currentStatMode = initialStatMode;
@@ -108,8 +113,17 @@ public class SwitchableLeaderboard implements HologramManager.Events {
     public static class StatMode {
         private final String id;
         private final String displayName;
-        private final List<LeaderboardHologram> pages = new ArrayList<>();
+        private final List<LeaderboardHologram> pages = new CopyOnWriteArrayList<>();
         private final Map<String, Object> metadata = new HashMap<>();
+
+        /**
+         * The text display of the first page, which shows every player the text of their own page of this mode.
+         * Switching pages only changes its text for that player, instead of despawning one page and spawning
+         * another, which flickered. The other pages are never shown and only keep their text current.
+         */
+        private volatile TextHologram display;
+        @Getter(AccessLevel.NONE)
+        private SwitchableLeaderboard owner;
 
         public StatMode(String id, String displayName) {
             validateId(id);
@@ -119,6 +133,7 @@ public class SwitchableLeaderboard implements HologramManager.Events {
 
         public StatMode addPage(LeaderboardHologram page) {
             pages.add(page);
+            if (owner != null) owner.setUpPage(this, page);
             return this;
         }
 
@@ -329,7 +344,54 @@ public class SwitchableLeaderboard implements HologramManager.Events {
             throw new IllegalArgumentException("Stat mode with ID " + statMode.getId() + " already exists");
         }
         statModes.put(statMode.getId(), statMode);
+        statMode.owner = this;
+        for (LeaderboardHologram page : statMode.getPages()) {
+            setUpPage(statMode, page);
+        }
         return this;
+    }
+
+    private void setUpPage(StatMode mode, LeaderboardHologram page) {
+        TextHologram text = page.getTextHologram();
+        if (mode.display == null) {
+            mode.display = text;
+            text.setTextProvider(viewer -> textOfPageOf(mode, viewer));
+            text.setViewCondition(viewer -> mode.getId().equals(statModeOf(viewer)));
+        } else if (text != mode.display) {
+            text.setViewCondition(viewer -> false);
+        }
+        ItemHologram head = page.getFirstPlaceHead();
+        if (head != null) {
+            head.setViewCondition(viewer -> mode.getId().equals(statModeOf(viewer))
+                    && mode.getPages().indexOf(page) == pageOf(viewer));
+        }
+    }
+
+    private String statModeOf(Player viewer) {
+        PlayerState state = playerStates.get(viewer.getUniqueId());
+        return state != null ? state.getCurrentStatMode() : statModes.keySet().iterator().next();
+    }
+
+    private int pageOf(Player viewer) {
+        PlayerState state = playerStates.get(viewer.getUniqueId());
+        return state != null ? state.getCurrentPage() : 0;
+    }
+
+    private String textOfPageOf(StatMode mode, Player viewer) {
+        int index = mode.getId().equals(statModeOf(viewer)) ? pageOf(viewer) : 0;
+        List<LeaderboardHologram> pages = mode.getPages();
+        return index < pages.size() ? pages.get(index).getTextHologram().getRawText() : mode.display.getRawText();
+    }
+
+    private void showHeadOf(StatMode mode, int index, Player player, boolean visible) {
+        if (index < 0 || index >= mode.getPageCount()) return;
+        ItemHologram head = mode.getPages().get(index).getFirstPlaceHead();
+        if (head == null || head.isDead()) return;
+        if (visible) {
+            head.show(player);
+        } else {
+            head.hide(player);
+        }
     }
 
     /**
@@ -352,6 +414,13 @@ public class SwitchableLeaderboard implements HologramManager.Events {
                     .setBackgroundColor(button.getBackgroundColor())
                     .setBillboard(button.getBillboard());
             stateHolos.add(hologram);
+        }
+
+        // like the pages: the first state's display shows every player the text of their own state
+        stateHolos.get(0).setTextProvider(viewer ->
+                button.getState(getButtonState(viewer, button.getId())).getDisplayText());
+        for (int i = 1; i < stateHolos.size(); i++) {
+            stateHolos.get(i).setViewCondition(viewer -> false);
         }
 
         button.setHologram(stateHolos.get(0));
@@ -528,12 +597,12 @@ public class SwitchableLeaderboard implements HologramManager.Events {
         }
 
         int oldPage = state.getCurrentPage();
-        if (oldPage >= 0 && oldPage < currentMode.getPageCount() && oldPage != pageIndex) {
-            currentMode.getPages().get(oldPage).hide(player);
-        }
+        if (oldPage == pageIndex) return;
 
-        currentMode.getPages().get(pageIndex).show(player);
         state.setCurrentPage(pageIndex);
+        currentMode.display.refreshTexts();
+        showHeadOf(currentMode, pageIndex, player, true);
+        showHeadOf(currentMode, oldPage, player, false);
     }
 
     /**
@@ -556,19 +625,11 @@ public class SwitchableLeaderboard implements HologramManager.Events {
             return;
         }
 
-        StatMode oldMode = statModes.get(oldModeId);
-        if (oldMode != null) {
-            for (LeaderboardHologram page : oldMode.getPages()) {
-                page.hide(player);
-            }
-        }
-
-        state.setCurrentStatMode(statModeId);
+        // page first, so a text provider reading in between never sees the new mode with an old page
         state.setCurrentPage(0);
+        state.setCurrentStatMode(statModeId);
 
-        if (!newMode.getPages().isEmpty()) {
-            newMode.getPages().get(0).show(player);
-        }
+        refreshPlayerView(player);
     }
 
     /**
@@ -580,37 +641,27 @@ public class SwitchableLeaderboard implements HologramManager.Events {
         PlayerState state = getOrCreatePlayerState(player);
 
         for (StateButton button : stateButtons) {
-            int currentBtnState = state.getButtonState(button.getId());
-            List<TextHologram> holos = button.getStateHolograms();
-            for (int i = 0; i < holos.size(); i++) {
-                if (i == currentBtnState) {
-                    holos.get(i).show(player);
-                } else {
-                    holos.get(i).hide(player);
-                }
-            }
+            TextHologram display = button.getHologram();
+            display.show(player);
+            display.refreshTexts();
         }
 
         StatMode currentMode = statModes.get(state.getCurrentStatMode());
-
-        if (currentMode == null) return;
-
-        LeaderboardHologram targetPage = null;
         int currentPage = state.getCurrentPage();
-        if (currentPage >= 0 && currentPage < currentMode.getPageCount()) {
-            targetPage = currentMode.getPages().get(currentPage);
+
+        // show the new display before hiding the old one, so there is no frame with neither
+        if (currentMode != null && currentMode.display != null) {
+            currentMode.display.show(player);
+            currentMode.display.refreshTexts();
+            showHeadOf(currentMode, currentPage, player, true);
         }
 
         for (StatMode statMode : statModes.values()) {
-            for (LeaderboardHologram page : statMode.getPages()) {
-                if (page != targetPage) {
-                    page.hide(player);
-                }
+            boolean current = statMode == currentMode;
+            if (!current && statMode.display != null) statMode.display.hide(player);
+            for (int i = 0; i < statMode.getPageCount(); i++) {
+                if (!current || i != currentPage) showHeadOf(statMode, i, player, false);
             }
-        }
-
-        if (targetPage != null) {
-            targetPage.show(player);
         }
     }
 
@@ -775,6 +826,7 @@ public class SwitchableLeaderboard implements HologramManager.Events {
             for (LeaderboardHologram page : statMode.getPages()) {
                 page.update();
             }
+            if (statMode.display != null) statMode.display.refreshTexts();
         }
     }
 
