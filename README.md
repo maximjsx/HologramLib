@@ -21,6 +21,9 @@
    - [Hologram Management](https://github.com/maximjsx/HologramLib/wiki/4.-Hologram-Management)  
    - [Leaderboards](https://github.com/maximjsx/HologramLib/wiki/5.-Leaderboards)  
    - [Animations](https://github.com/maximjsx/HologramLib/wiki/6.-Animations)  
+   - [Interactions](https://github.com/maximjsx/HologramLib/wiki/7.-Interactions)  
+   - [More Hologram Types](https://github.com/maximjsx/HologramLib/wiki/8.-More-Hologram-Types)  
+3. [Persistent Holograms and Commands](https://github.com/maximjsx/HologramLib/wiki/9.-Persistent-Holograms-and-Commands)
 
 <a href="https://github.com/maximjsx/HologramLib/releases/latest">
   <img width="200px" src="https://github.com/HologramLib/Addons/blob/main/download_jar.svg" alt="Download"/>
@@ -238,7 +241,7 @@ Contributions to this repo or the example plugin are welcome!
 
   <a alt="o7studios" href="https://o7.studio"><img src="https://i.imgur.com/pniirmi.png"></a>
   
-  <sub>Used by 100+ servers | 10,000+ downloads across platforms</sub><br>
+  <sub>Used by 100+ servers | 15,000+ downloads across platforms</sub><br>
   <a href="https://www.spigotmc.org/resources/111746/">SpigotMC</a> •
   <a href="https://hangar.papermc.io/maximjsx/HologramLib">Hangar</a> •
   <a href="https://modrinth.com/plugin/hologramlib">Modrinth</a> •
