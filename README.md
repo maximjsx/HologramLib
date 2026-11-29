@@ -76,7 +76,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("com.github.maximjsx:HologramLib:1.8.5.1")
+    compileOnly("com.github.maximjsx:HologramLib:2.0.0")
 }
 ```
 
@@ -89,7 +89,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'com.github.maximjsx:HologramLib:1.8.5.1'
+    compileOnly 'com.github.maximjsx:HologramLib:2.0.0'
 }
 ```
 
@@ -107,7 +107,7 @@ dependencies {
 <dependency>
     <groupId>com.github.maximjsx</groupId>
     <artifactId>HologramLib</artifactId>
-    <version>1.8.5.1</version>
+    <version>2.0.0</version>
     <scope>provided</scope>
 </dependency>
 ```

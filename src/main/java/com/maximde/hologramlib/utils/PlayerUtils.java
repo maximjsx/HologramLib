@@ -97,7 +97,7 @@ public class PlayerUtils {
         URLConnection connection = url.openConnection();
         connection.setConnectTimeout(CONNECTION_TIMEOUT);
         connection.setReadTimeout(READ_TIMEOUT);
-        connection.setRequestProperty("User-Agent", "HologramLib/1.8.2");
+        connection.setRequestProperty("User-Agent", "HologramLib/2.0.0");
         return connection;
     }
 
