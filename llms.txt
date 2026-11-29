@@ -1,0 +1,451 @@
+# HologramLib 2.0.0
+
+> Packet-based hologram library and plugin for Paper, Purpur and Folia, Minecraft 1.19.4 to 26.3 (Folia from 1.20.1). Spigot is not supported. Requires PacketEvents 2.14.0+.
+> This file is a compact reference of the whole public API for AI assistants and tools. Full docs: https://github.com/maximjsx/HologramLib/wiki
+> Javadocs: https://HologramLib.github.io/HologramLib/
+
+Rules an assistant should follow when writing code with HologramLib:
+- Install HologramLib as a plugin and depend on it with `compileOnly`. Shading is not recommended.
+- Add `depend: [HologramLib]` to plugin.yml.
+- Get the manager once in onEnable with `HologramLib.getManager()` (an Optional) and pass it to the classes that need it.
+- Every hologram needs a unique id without spaces.
+- Setters only change the Java object. Call `update()` after changing properties. `updateText()` sends only the text of a TextHologram.
+- Holograms are packets only. Nothing is saved with the world, everything is gone after a restart unless it goes through PersistentHolograms.
+- All setters are chainable and return the hologram.
+- Text is MiniMessage (https://docs.advntr.dev/minimessage/format.html). `<newline>` starts a new line.
+- ItemStack, ItemTypes, WrappedBlockState and Vector3F come from PacketEvents or HologramLib, not from Bukkit. Display.Billboard and TextDisplay.TextAlignment are Bukkit. Glow colors are java.awt.Color.
+- Text providers, view conditions and TextLeaderboard functions can run off the main thread. Keep them fast and thread safe.
+
+## Dependency
+
+```kotlin
+repositories { maven("https://jitpack.io") }
+dependencies { compileOnly("com.github.maximjsx:HologramLib:2.0.0") }
+```
+
+Maven: groupId `com.github.maximjsx`, artifactId `HologramLib`, version `2.0.0`, scope `provided`, repository `https://jitpack.io`.
+Add PacketEvents as `compileOnly` too when using its types (ItemStack, ItemTypes, WrappedBlockState).
+
+If shaded anyway: call `HologramLib.onLoad(this)` in onLoad(), never use Shadow `minimize()`, and call `HologramLib.enablePersistence()` in onEnable() for saved holograms.
+
+## Setup
+
+```java
+public class MyPlugin extends JavaPlugin {
+    private HologramManager hologramManager;
+
+    @Override
+    public void onEnable() {
+        HologramLib.getManager().ifPresentOrElse(
+                manager -> this.hologramManager = manager,
+                () -> getLogger().severe("HologramLib is not loaded"));
+    }
+}
+```
+
+Static API of `HologramLib`:
+- `getManager()`: Optional<HologramManager>, empty if HologramLib failed to start.
+- `getPersistentHolograms()`: Optional<PersistentHolograms>.
+- `enablePersistence()`: only needed when shaded.
+- `onLoad(JavaPlugin)`, `init()`, `onDisable()`: only needed when shaded. `init(boolean)` is deprecated.
+- `getPlugin()`: the JavaPlugin HologramLib runs under.
+- `getPlayerManager()`: the EntityLib PlayerManager.
+
+Naming conventions in this file:
+- Every field with a setter also has a getter: `getX()`, or `isX()` for booleans, like `getScale()`, `isShadow()`, `getBillboard()`.
+- Members marked `@ApiStatus.Experimental` may change: `onInteract`, `showTransformation`, `LeaderboardHologram`, `SwitchableLeaderboard`, the `dottedLayout` options.
+- Internal, do not use: `getInternalAccess()`, the `listener`, `hook` and `bstats` packages, and `command.*` classes.
+
+## Hologram types
+
+All extend `Hologram<T>`. Spawn with `manager.spawn(hologram, location)` or `manager.spawn(hologram, location, ignorePitchYaw)`.
+
+### TextHologram
+
+```java
+TextHologram text = new TextHologram("id")            // or new TextHologram("id", RenderMode.VIEWER_LIST)
+        .setMiniMessageText("<gold>Hello<newline><gray>world")
+        .setShadow(true)                               // default true
+        .setSeeThroughBlocks(false)
+        .setAlignment(TextDisplay.TextAlignment.CENTER) // LEFT, RIGHT
+        .setBackgroundColor(0x60000000)                // ARGB int, 0 = none
+        .setTextOpacity((byte) -1)                     // -1 = opaque
+        .setMaxLineWidth(200);                         // pixels before wrapping
+manager.spawn(text, location);
+text.setMiniMessageText("<red>changed").updateText();
+```
+
+Other: `setText(String)` (plain), `setText(Component)`, `setRawText(String)` (MiniMessage source; with PlaceholderAPI enabled it is parsed per viewer), `getRawText()`, `getText()` (MiniMessage), `getTextWithoutColor()`, `getTextAsComponent()`, `getRawTextFor(player)` (MiniMessage that player sees), `getWidth()`/`getHeight()` (approximate size in pixels), `replaceFontImages(String)` (ItemsAdder replacement).
+`<head:PlayerName>` in text shows a player head inline (1.21.9+ clients, no resource pack, hidden for Bedrock players).
+ItemsAdder font images like `:fire:` are replaced automatically when ItemsAdder is installed.
+
+Per-player text:
+```java
+text.setTextProvider(viewer -> "<gold>Coins: " + coins(viewer)); // runs per viewer every update period, also async
+text.setPlaceholderApiEnabled(true);  // fills PlaceholderAPI placeholders per viewer (text and provider result)
+text.setPlaceholderRefresh(true);     // re-evaluate every update period, default true; only changed texts are sent
+text.refreshTexts();                  // re-evaluate now
+text.getTextForPlayer(player);        // Component that player sees
+text.hasPerPlayerText();
+```
+
+### ItemHologram
+
+```java
+ItemHologram item = new ItemHologram("id")
+        .setItem(new ItemStack.Builder().type(ItemTypes.DIAMOND_SWORD).build()) // PacketEvents ItemStack
+        .setDisplayType(ItemDisplayMeta.DisplayType.FIXED)  // GROUND, HEAD, GUI, ...
+        .setOnFire(false)
+        .setGlowing(true)
+        .setGlowColor(java.awt.Color.CYAN);
+item.setPlayerHead(uuid);          // looks up the skin from Mojang the first time (blocking), then cached
+item.setBase64Head(base64);
+item.setUrlHead(textureUrl);
+item.setHeadDatabaseHead("12345"); // needs HeadDatabase plugin
+```
+
+### BlockHologram
+
+```java
+int state = WrappedBlockState.getByString("minecraft:oak_stairs[facing=east]").getGlobalId();
+BlockHologram block = new BlockHologram("id").setBlock(state).setOnFire(false)
+        .setScale(0.5f, 0.5f, 0.5f).setTranslation(-0.25f, 0, -0.25f); // block displays grow from their corner
+```
+From Bukkit: `WrappedBlockState.getByString(blockData.getAsString()).getGlobalId()`.
+
+### Shared settings (every Hologram)
+
+```java
+hologram.setScale(x, y, z)                         // or setScale(Vector3F)
+        .setTranslation(x, y, z)                   // visual offset
+        .setRotation(yaw, pitch)
+        .setLeftRotation(x, y, z, w).setRightRotation(x, y, z, w) // quaternions
+        .setBillboard(Display.Billboard.CENTER)    // CENTER default, FIXED, VERTICAL, HORIZONTAL
+        .setBrightness(blockLight, skyLight)       // 0..15 each
+        .setGlowing(true).setGlowColor(java.awt.Color.RED)
+        .setViewRange(1.0)                         // multiplier of client entity distance
+        .setMaxPlayerRenderDistanceSquared(62500)  // default 250 blocks
+        .setUpdateTaskPeriod(20L)                  // ticks between viewer checks
+        .setTeleportDuration(10)
+        .setInterpolationDurationTransformation(10)
+        .setTransformation(bukkitTransformation)
+        .update();
+hologram.teleport(location);  // applies immediately
+hologram.setRenderMode(RenderMode.VIEWER_LIST); // applies on the next tick
+hologram.setIsInvisible(true);                  // hides the F3+B hitbox line, default true
+hologram.setTransformationMatrix(matrix4f);     // JOML Matrix4f, sets translation, scale and rotations
+hologram.showTransformation(transformation, interpolationTicks); // experimental, sends a transform to viewers without changing the hologram's own
+```
+Read-only: `getId()`, `getLocation()`, `isDead()` (not spawned or removed), `getEntityID()`, `getEntityType()`, `getRenderMode()`, `getTranslation()`/`getScale()` (Vector3F), `getRotation()` (Vector2f yaw/pitch), `getTransformation()` (the hologram's own transform, without motions), `getPassengers()`, `getViewCondition()`, `getInteractionBox()`, `isInteractive()`, `getTask()`.
+Deprecated: `kill()` (use `manager.remove`), `get/setInterpolationDurationRotation` (use `setTeleportDuration`).
+
+## RenderMode
+
+`ALL` (default, every player in range), `VIEWER_LIST` (only added viewers), `NOT_ATTACHED_PLAYER` (like ALL but hidden from the player it is attached to), `NONE`. `NEARBY` is deprecated, same as ALL.
+
+## HologramManager
+
+```java
+manager.spawn(hologram, location);
+manager.remove(hologram); manager.remove("id"); manager.removeAll();
+manager.hologramExists("id"); manager.hologramExists(hologram);
+manager.getHologram("id");               // Optional<Hologram<?>>
+manager.getHologramByEntityId(entityId); // Optional
+manager.getHolograms(); manager.getHologramIds();
+manager.ifHologramExists("id", hologram -> ...);
+manager.updateHologramIfExists("id", hologram -> ...); // returns boolean
+manager.copyHologram(source, "newId"); manager.copyHologram(source); // spawns copy at source location
+manager.attach(hologram, entityId);
+manager.applyAnimation(textHologram, textAnimation); manager.cancelAnimation(textHologram);
+manager.applyMotion(hologram, motion); manager.cancelMotion(hologram); manager.hasMotion(hologram);
+manager.transition(hologram, Transition.FLIP, ticks, widthBlocks, heightBlocks, () -> change());
+manager.register(hologram);              // only tracks it in the manager (spawn does this already), false if the id is taken
+
+// interaction boxes
+manager.spawn(box, location); manager.spawn(box, location, ignorePitchYaw); manager.register(box);
+manager.interactionBoxExists("id"); manager.interactionBoxExists(entityId);
+manager.getInteractionBox("id"); manager.getInteractionBoxByEntityId(entityId); // Optional
+manager.getInteractionBoxes(); manager.getInteractionBoxIds(); manager.getHologramOf(box);
+manager.removeInteractionBox(box); manager.removeInteractionBox("id"); manager.removeAllInteractionBoxes();
+
+// join/quit callbacks for your own combined holograms
+manager.registerEventHandler(new HologramManager.Events() {
+    public void onJoin(Player player) { }
+    public void onQuit(Player player) { }
+});
+manager.removeEventHandler(handler);
+```
+Deprecated: `getHologramsMap()`, `getHologramAnimations()`, and `spawn/remove(HologramManager, SwitchableLeaderboard)`. Use `spawn/remove(SwitchableLeaderboard)` instead.
+
+Combined types have their own overloads: `spawn/remove(LeaderboardHologram)`, `spawn/remove(PagedLeaderboard)`, `spawn/remove(SwitchableLeaderboard)`, `spawn/remove(TextLeaderboard)`, `spawn(InteractionBox, location)`, `removeInteractionBox(...)`.
+
+## Viewers and visibility
+
+```java
+hologram.addViewer(player); hologram.addAllViewers(list); hologram.removeViewer(player); hologram.removeAllViewers();
+hologram.getViewers(); hologram.getViewerUUIDs(); hologram.hasViewer(uuid);
+hologram.addToViewerBlacklist(player); hologram.removeFromViewerBlacklist(player); hologram.getBlacklistedViewers(); // copy
+hologram.show(player); hologram.hide(player);       // immediate, ignores render mode
+hologram.setViewPermission("perm.node");           // null removes
+hologram.setViewCondition(Player::isSneaking);     // checked every update period, ignored in VIEWER_LIST
+```
+
+## Attaching
+
+```java
+manager.attach(hologram, entity.getEntityId()); hologram.attachToPlayer(player); hologram.detach();
+hologram.addPassenger(entityIds...);
+```
+The hologram's own location does not follow the entity; teleport it when the entity moves far. Attach a few ticks after the entity spawned for the client.
+
+## Interactions
+
+```java
+hologram.onInteract(player -> ...);   // call before spawn; left and right click; clicks < 100 ms apart count once
+hologram.disableInteraction(); hologram.enableInteraction();
+
+InteractionBox box = new InteractionBox("id", player -> ...)  // standalone click box
+        .setSize(widthBlocks, heightBlocks).setResponsive(true);
+manager.spawn(box, location);
+manager.getInteractionBox("id"); manager.getHologramOf(box); manager.removeInteractionBox("id");
+box.triggerInteraction(player);  // runs the callback as if clicked
+```
+InteractionBox has the same viewer API as holograms: constructor `new InteractionBox(id, RenderMode, onInteract)`, `addViewer`, `removeViewer`, `getViewers`, `show`, `hide`, `addToViewerBlacklist`, `setViewCondition`, `attach(entityId)`, `attachToPlayer`, `detach`, `teleport`, `setUpdateTaskPeriod`, `setMaxPlayerRenderDistanceSquared`, `setWidth`, `setHeight`, `setSize(Vector3F)`, `getSize()`, `copy()`, `copy(id)`, `update()`.
+
+Event, fired before onInteract, cancelling skips the callback, called on the player's thread (region thread on Folia):
+```java
+@EventHandler
+public void onClick(HologramInteractEvent event) {
+    event.getPlayer(); event.isLeftClick(); event.getInteractionBox();
+    event.getHologram(); // Optional, empty for standalone boxes
+    event.setCancelled(true);
+}
+```
+
+## Text animations
+
+```java
+manager.applyAnimation(text, TextAnimation.typing("<gold>", "plain text"));
+```
+Presets: `typing(style, text)`, `blink(text)`, `movingGradient(text, steps, colors...)`, `shine(baseColor, shineColor, text)`, `scramble(style, text)`, `reveal(style, text)`, `rainbow(text, steps)`, `cycle(ticksEach, texts...)`.
+Custom: `new TextAnimation().setDelay(ticks).setSpeed(ticksPerFrame).addFrame("...")`, `removeFrame(i)`, `removeFirstFrame()`, `removeLastFrame()`, `clearFrames()`.
+
+## Motions (any hologram, interpolated by the client)
+
+Presets: `MotionAnimation.spin(ticksPerTurn)`, `floating(height, periodTicks)`, `bounce(height, periodTicks)`, `pulse(factor, periodTicks)`, `stretch(factor, periodTicks)`, `swing(degrees, periodTicks)`, `popIn(ticks)`, `popOut(ticks)`, `shake(strength, ticks)`, `jelly(strength, ticks)`.
+Keyframes are relative to the hologram's own transform (JOML types):
+```java
+MotionAnimation motion = MotionAnimation.builder()
+        .keyframe(new MotionAnimation.Keyframe(new Vector3f(0, 0.5f, 0), new Quaternionf().rotateY(1f), new Vector3f(1.2f, 1.2f, 1.2f), 20))
+        .keyframe(MotionAnimation.Keyframe.offset(0, 0, 0, 20))
+        .loop(true).build();
+// also MotionAnimation.of(loop, keyframes...), Keyframe.scaled(x, y, z, ticks), Keyframe.turnedY(degrees, ticks)
+manager.applyMotion(hologram, motion); // replaces the previous motion, text animations keep running
+```
+`motion.keyframes()` and `motion.loops()` read a motion back. Keyframe ticks cannot be negative.
+
+## Paths
+
+```java
+TaskHandle task = PathAnimation.through(locations, ticksPerPoint, loop).play(hologram); // smooth curve
+PathAnimation.circle(center, radius, ticksPerTurn).play(hologram);
+task.cancel();
+```
+The hologram must already be spawned (start a tick or two after spawning).
+
+## Transitions
+
+`manager.transition(hologram, transition, ticks, width, height, change)` plays out, runs `change` while hidden, plays in.
+`Transition`: NONE, FLIP, TURN, SQUASH, POP, SLIDE, FLAP, DROP, SPIN.
+
+## Shatter and SoundCue
+
+```java
+new Shatter(manager).setForce(0.22).setLifetime(70).setSound(SoundCue.SHATTER)
+        .explode(textHologram, yaw); // removes the hologram, letters fly apart; call on the location's thread
+SoundCue.of("block.glass.break 1.0 1.0", "block.amethyst_cluster.break 0.6 1.2").play(location); // "sound volume pitch"
+```
+Built in: `SoundCue.SHATTER`, `SoundCue.BOUNCE`.
+
+## LeaderboardHologram
+
+```java
+LeaderboardHologram board = new LeaderboardHologram(LeaderboardHologram.LeaderboardOptions.builder()
+        .title("Top Kills").suffix("kills").maxDisplayEntries(10)
+        .leaderboardType(LeaderboardHologram.LeaderboardType.TOP_PLAYER_HEAD) // SIMPLE_TEXT, ALL_PLAYER_HEADS
+        .build(), "top_kills");
+board.setPlayerScore(uuid, "Name", 1000);   // double or long, any thread
+board.removePlayer(uuid);
+board.setAllScores(Map<UUID, LeaderboardHologram.PlayerScore>); // PlayerScore(String name, Number score)
+board.update();
+manager.spawn(board, location); manager.remove(board);
+board.show(player); board.hide(player); board.rotate(90f, 0f); board.setFixedRotation(); board.teleport(location);
+board.getTextHologram(); board.getFirstPlaceHead(); board.getAllTextHolograms();
+board.setOptions(newOptions); board.update();   // swap the options later
+board.getLocation(); board.isDead(); board.getOptions(); board.getPlayerData();
+LeaderboardHologram.getLeaderboardByTextHologramId(textHologramId);
+```
+Deprecated: `kill()` (use `manager.remove`), `getEntryHolograms()`.
+Options (builder): `title`, `maxDisplayEntries`, `showEmptyPlaces`, `suffix`, `placeOffset` (for later pages), `titleFormat`, `footerFormat`, `placeFormats` (String[] for places 1-3), `defaultPlaceFormat`, `extra` (Map<UUID,String> for {extra}), `leaderboardType`, `rotationMode` (DYNAMIC, FIXED), `sortOrder` (DESCENDING, ASCENDING), `lineHeight`, `background`, `backgroundWidth`, `backgroundColor` (ARGB), `decimalNumbers`, `maxFractionDigits`, `numberLocale`, `numberFormat`, `bedrockSupportEnabled`, `bedrockPlayerDetector`. `headMode` is deprecated and unused.
+Format placeholders: `{title}`, `{place}`, `{name}`, `{score}`, `{suffix}`, `{extra}`, `{head}` (ALL_PLAYER_HEADS only).
+
+## PagedLeaderboard
+
+```java
+PagedLeaderboard paged = new PagedLeaderboard("id").addPage(page1).addPage(page2)
+        .setArrowOffset(3.0).setArrowHeight(1.0)
+        .setLeftArrowText("<gold><</gold>").setRightArrowText("<gold>></gold>")
+        .setArrowScale(4f, 5f, 1f).setArrowBackgrounds(0).setInteractionBoxSize(new Vector3F(0.7f, 1f, 0))
+        .setClickSounds(Sound.UI_BUTTON_CLICK, Sound.UI_BUTTON_CLICK, 1f, 1f)
+        .setShowArrows(true).setSingleDirectionCycling(false);
+manager.spawn(paged, location); manager.remove(paged);
+paged.nextPage(player); paged.previousPage(player); paged.getCurrentPage(player);
+paged.removePage(index); paged.updateAllPages(); paged.getPageCount(); paged.getPages();
+paged.show(player); paged.hide(player); paged.rotate(90f); paged.teleport(location);
+paged.getLocation(); paged.getLeftArrow(); paged.getRightArrow();
+```
+Per side: `setLeftArrowScale`, `setRightArrowScale`, `setLeftArrowBackground`, `setRightArrowBackground`, `setLeftClickSound(sound[, volume, pitch])`, `setRightClickSound(...)`, `setClickSounds(left, right)`.
+Pages are per player and switch without despawning.
+
+## SwitchableLeaderboard (experimental)
+
+```java
+SwitchableLeaderboard board = new SwitchableLeaderboard("stats");
+board.addStatMode(new SwitchableLeaderboard.StatMode("kills", "Kills").addPage(killsPage));
+board.addStatMode(new SwitchableLeaderboard.StatMode("wins", "Wins").addPage(winsPage));
+board.addStateButton(new SwitchableLeaderboard.StateButton.Builder("stat")
+        .addState("<yellow>Kills").addState("<yellow>Wins")
+        .setRelativePosition(0, -2, 0).setScale(3, 3, 1).setBackgroundColor(0).setBillboard(Display.Billboard.FIXED)
+        .onStateChange((player, state) -> board.switchStatMode(player, state == 0 ? "kills" : "wins"))
+        .build());
+board.setArrowOffset(3).setNavigationSound(sound, 1f, 1f).setStateChangeSound(sound, 1f, 1f);
+manager.spawn(board, location); manager.remove(board);
+board.nextPage(player); board.previousPage(player); board.switchStatMode(player, "wins"); board.refreshPlayerView(player); board.updateAll();
+board.show(player); board.hide(player); board.rotate(90f); board.teleport(location);
+board.getAllHolograms(); board.getAllInteractionBoxes();
+```
+- Arrows: `setLeftArrowText`, `setRightArrowText`, `setArrowHeight`, `setArrowScale`, `setArrowBackground` and `setInteractionBoxSize`.
+- `StatMode`: `setMetadata(key, value)`, `getMetadata(key)`, `getPageCount()`.
+- `StateButton.Builder.addState(text, data)` attaches any object to a state. Read it back with `button.getState(index).getData()`; `getStateCount()` gives the number of states.
+
+## TextLeaderboard (whole board in one text display, scores aligned with dots)
+
+```java
+TextLeaderboard board = new TextLeaderboard("id")
+        .setTitle("<gold>Top Kills")                      // or Function<View, String>
+        .setEntries(List.of(new TextLeaderboard.Entry(uuid, "Name", 120), new TextLeaderboard.Entry(uuid2, "Other", 95, "<aqua>[MVP] ")))
+        .setFooter("<gray>Updates every minute")
+        .setWidth(200).setMaxRows(10).setAscending(false);
+manager.spawn(board, location); // faces the location's yaw, location = bottom middle of the text
+manager.remove(board);
+```
+- Entries in any order, sorted by the board. Equal scores share a place (1, 2, 2, 4).
+- `View(Player viewer, Map<String,String> states, int cycle)`, `view.state(toggleId)`. Title, entries and footer accept `Function<View, ...>`; they run per viewer, also async.
+- `setAroundViewer(Predicate<View>)` shows rows around the viewer's own place. `setUpdatePeriod(ticks)`, `refresh()`.
+- Toggles: `addToggle(TextLeaderboard.Toggle.of("period", "Daily", "Weekly").withLabel("<yellow>{state}").at(x, y))`, `setToggleScale`, `setToggleSpacing`, `setToggleDrop`, `setToggleBackground`, `setClickSound`, `getState(player, toggleId)`. Add before spawning.
+- Rows: `setRowFormat` with `{place}`, `{place_color}`, `{head}`, `{extra}`, `{name}`, `{score}`, `{fill}` (dots, keep out of bold), `{column}`; `setOwnRowFormat` (null = same as others), `setPlaceColors(List)`, `setOtherPlaceColor`, `setFillColor`, `setNameFormat(Function<Entry,String>)`, `setScoreFormatter(Function<Number,String>)`.
+- Cycles: `setCycle(ticks)` (0 off), `setTransition(Transition)`, `setTransitionTicks`, `setRowRevealTicks`, `setSplitRows(true)` (each line its own display), `setRowOrder(RowOrder.TOP_DOWN | BOTTOM_UP | CENTER_OUT | RANDOM)`. `view.cycle()` counts up each cycle. Cycle, split rows and toggles take effect on spawn.
+- `setBackdrop(Backdrop)`, `getBoard()` (the TextHologram).
+
+## Other types
+
+All face the yaw of their spawn location.
+
+```java
+// Podium: top three on pedestals with heads
+new Podium("id").setEntries(List.of(new Podium.Entry(uuid, "Name", "1,337 wins"), ...)) // up to 3, also after spawn
+        .setPedestal(1, Material.GOLD_BLOCK, 1.2f).setLabelFormat("<color:{color}>{name}<newline><gray>{label}")
+        .setCelebrateWinner(true).spawn(manager, location);   // podium.remove(manager); placeholders {color} {place} {name} {label}
+
+// ProgressBar: block bar with label, grows smoothly
+ProgressBar bar = new ProgressBar("id").setGoal(1000).setWidth(2).setHeight(0.12f)
+        .setTrack(Material.GRAY_CONCRETE).setFill(Material.LIME_CONCRETE)
+        .setLabelFormat("{value} / {goal} ({percent}%)").spawn(manager, location);
+bar.setProgress(420, 20); bar.getValue(); bar.remove(manager);
+
+// ParticleHologram: text or image from dust particles (not registered in the manager)
+ParticleHologram particles = ParticleHologram.text("Text", 12, new java.awt.Color(0x55dce0)) // or ParticleHologram.image(BufferedImage)
+        .setPixelSize(0.035f).setRefreshTicks(5).setViewDistance(32);
+particles.spawn(location); particles.remove(); particles.getParticleCount();
+
+// ItemLabels: name tags over dropped items, client language
+ItemLabels labels = new ItemLabels(manager, plugin).setLabelAllDrops(true)
+        .setFormat("<white>{name} <gray>x{amount}").setSingleFormat("<white>{name}").setViewDistance(12).setScale(0.6f);
+labels.label(item); labels.unlabel(item); labels.close();
+
+// Backdrop: block panel with optional border and progress bar
+Backdrop backdrop = new Backdrop("id").setBackground(Material.BLACK_CONCRETE).setBorder(Material.WHITE_CONCRETE)
+        .setBorderThickness(0.04f).setPadding(0.15f).setProgressBar(Material.GRAY_CONCRETE, Material.WHITE_CONCRETE).setBarHeight(0.04f);
+// setProgressBar(a, b) = setBarBackground(a).setBarForeground(b); backdrop.hasProgressBar()
+backdrop.spawn(manager, location, widthBlocks, heightBlocks); backdrop.runProgressBar(manager, ticks); backdrop.remove(manager);
+
+// HologramMenu: column of buttons, the looked-at one lights up per player
+HologramMenu menu = new HologramMenu("id").addButton("Day", p -> p.setPlayerTime(6000, false))
+        .setFormat("<gray>{label}").setHoverFormat("<aqua>> {label} <").setSpacing(0.3f).setScale(1f)
+        .setBackground(0x60000000).setHoverDistance(8).setHoverSound("block.note_block.hat").setClickSound("ui.button.click");
+menu.spawn(manager, location); menu.remove(manager); // add buttons before spawning
+
+// PagedHologram: click turns the page per player, no flicker
+PagedHologram pages = new PagedHologram("id").addPage("<aqua>Page 1").addPage("<gold>Page 2")
+        .setAutoTurnTicks(100).setTransition(Transition.SLIDE).setTransitionTicks(6).setPageDots(true).setClickSound("item.book.page_turn");
+pages.getHologram().setBackgroundColor(0x60000000);
+pages.spawn(manager, location); pages.getPage(player); pages.remove(manager);
+```
+
+## Persistent holograms (standalone plugin)
+
+Saved in `plugins/HologramLib/holograms.yml` (written async, previous version kept as `holograms.yml.bak`), respawned on start and when their world loads.
+
+```java
+HologramLib.getPersistentHolograms().ifPresent(saved -> {
+    HologramData data = HologramData.create("welcome", HologramData.Type.TEXT, location, "<gold>Welcome") // TEXT, ITEM, BLOCK
+            .withScale(HologramData.Scale.uniform(1.5f)).withViewPermission("server.member");
+    saved.put(data);  // save + respawn, false if item/block unknown
+});
+// saved.putAll(list), saved.delete(id), saved.get(id), saved.exists(id), saved.all(), saved.getSpawned(id)
+```
+`HologramData` record fields: id, type, world, x, y, z, yaw, content (MiniMessage, item key like `diamond`, or block state like `oak_stairs[facing=east]`), scale, billboard, backgroundColor (Integer ARGB or null), shadow, placeholders, viewPermission (null = everyone), actions (List<ClickAction>). Change with `with...` methods.
+`PersistentHologramSpawnEvent` (getData(), getHologram()) fires right before a saved hologram spawns: add click handlers or animations there.
+
+Helpers in `com.maximde.hologramlib.persistence`:
+- `ClickAction.parse("command:spawn")` returns an Optional<ClickAction>. `ClickAction(Type, data)` has types MESSAGE, COMMAND, CONSOLE, SOUND, TELEPORT, CONNECT, PERMISSION.
+- `action.run(player)` returns false when a permission action failed. `ClickAction.runAll(actions, player)` stops at the first failure.
+- `ArgbColor.parse("#AARRGGBB")` returns an Optional<Integer>. `ArgbColor.format(argb)` turns an int back into a string.
+- `HologramData.Scale(x, y, z)`, `Scale.uniform(f)`, `Scale.ONE`, `scale.isUniform()`.
+- `data.withLocation(location)` sets world, x, y, z and yaw.
+- Importers in `persistence.importer`: `new DecentHologramsImporter(pluginsFolder, logger)`, `FancyHologramsImporter`, `HolographicDisplaysImporter`.
+  - `importer.read()` returns `CompletableFuture<Optional<HologramImporter.Result>>`. `Result(List<HologramData> holograms, int skipped)`.
+  - `importer.key()` is the name used in `/holo import`.
+  - Pass the result to `saved.putAll(result.holograms())`.
+
+## Utilities
+
+```java
+// Folia-safe scheduling (com.maximde.hologramlib.utils.BukkitTasks)
+BukkitTasks.runTask(runnable); BukkitTasks.runTask(runnable, location); BukkitTasks.runTask(runnable, entity);
+BukkitTasks.runTaskLater(runnable, delayTicks); BukkitTasks.runTaskAsync(runnable); BukkitTasks.runTaskLaterAsync(runnable, delayTicks);
+TaskHandle timer = BukkitTasks.runTaskTimer(runnable, delayTicks, periodTicks); // also runTaskTimerAsync
+timer.cancel(); timer.isCancelled();
+BukkitTasks.teleport(entity, location);              // CompletableFuture<Boolean>
+
+new Vector3F(x, y, z); Vector3F.zero(); vector.add(..); vector.subtract(..); vector.multiply(..); vector.x/y/z
+PlayerHeadComponent.fromPlayer("Notch");             // "<head:Notch>"
+PlaceholderAPIHook.isEnabled();                      // PlaceholderAPI detected
+```
+
+## Commands (permission hologramlib.admin, aliases /holo, /hl)
+
+`create <id> text <text>` (`\n` = new line), `create <id> item [item]` (held item by default), `create <id> block <block>`, `content <id> <content>`, `info <id>`, `list`, `near [radius]`, `tp <id>`, `movehere <id>`, `copy <id> <new id>`, `delete <id>`, `scale <id> <scale|x y z>`, `billboard <id> <fixed|vertical|horizontal|center>`, `background <id> <#AARRGGBB|none>`, `shadow <id> <true|false>`, `placeholders <id> <true|false>`, `permission <id> <permission|none>`, `action <id> add <type:data>`, `action <id> clear`, `import <decentholograms|fancyholograms|holographicdisplays>`, `demo [clear]`, `help`.
+
+Click actions (run in order, `{player}` = player name):
+- `message:<MiniMessage>`
+- `command:<command>` (player runs it)
+- `console:<command>`
+- `sound:<name>[:volume[:pitch]]`
+- `teleport:<world>:<x>:<y>:<z>[:yaw:pitch]`
+- `connect:<server>` (BungeeCord/Velocity)
+- `permission:<node>` (stops the following actions if the player lacks it)
+
+Messages: `plugins/HologramLib/messages.yml`, MiniMessage, placeholders like `<id>`. Outdated files are renamed to `messages.yml.old` and replaced with defaults.
+
+`/holo demo` spawns every hologram type and animation around the player (not saved).

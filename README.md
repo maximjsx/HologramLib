@@ -25,7 +25,7 @@
    - [More Hologram Types](https://github.com/maximjsx/HologramLib/wiki/8.-More-Hologram-Types)  
 3. [Persistent Holograms and Commands](https://github.com/maximjsx/HologramLib/wiki/9.-Persistent-Holograms-and-Commands)
 
-<a href="https://github.com/maximjsx/HologramLib/releases/latest">
+<a href="https://github.com/maximjsx/HologramLib/releases/download/2.0.0/HologramLib-2.0.0.jar">
   <img width="200px" src="https://github.com/HologramLib/Addons/blob/main/download_jar.svg" alt="Download"/>
 </a>
 
@@ -67,6 +67,8 @@ Persistent holograms in `holograms.yml`, saved off the main thread with a backup
 
 If you want to learn how to use HologramLib in your plugin, check out the detailed guide here:  
 [HologramLib Wiki](https://github.com/maximjsx/HologramLib/wiki)
+
+Using an AI assistant? Give it [`llms.txt`](llms.txt), a compact reference of the whole API.
 
 ---
 
