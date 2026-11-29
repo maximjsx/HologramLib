@@ -21,7 +21,6 @@ public class HeadDatabaseHook {
             try {
                 api = new HeadDatabaseAPI();
                 available = true;
-                Bukkit.getLogger().info("HeadDatabase API initialized successfully");
             } catch (Exception e) {
                 Bukkit.getLogger().log(Level.WARNING, "Failed to initialize HeadDatabase API", e);
                 available = false;

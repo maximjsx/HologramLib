@@ -146,22 +146,16 @@ public abstract class HologramLib {
 
 
             if (isPluginEnabled("PlaceholderAPI")) {
-                plugin.getLogger().log(Level.INFO, "PlaceholderAPI found! Initializing hook...");
                 new PlaceholderAPIHook(PacketEvents.getAPI());
-            } else {
-                plugin.getLogger().log(Level.INFO, "PlaceholderAPI not found or not enabled. PlaceholderAPI support will be disabled.");
             }
 
-            plugin.getLogger().log(Level.INFO, "Initializing Bedrock player head filter...");
             new BedrockPlayerHeadFilter(PacketEvents.getAPI());
 
             if (isPluginEnabled("HeadDatabase")) {
-                plugin.getLogger().log(Level.INFO, "HeadDatabase found! Initializing hook...");
                 HeadDatabaseHook.init();
             }
 
             initialized = true;
-            plugin.getLogger().log(Level.INFO, "Successfully initialized!");
         } catch (Exception e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to enable HologramLib", e);
         } finally {
@@ -214,8 +208,7 @@ public abstract class HologramLib {
     private static Optional<ReplaceText> createReplaceTextInstance() {
         try {
             return Optional.of(new ItemsAdderHolder());
-        } catch (ClassNotFoundException e) {
-            plugin.getLogger().log(Level.INFO,"Using default text replacement. (ItemsAdder is not installed)");
+        } catch (ClassNotFoundException itemsAdderMissing) {
             return Optional.empty();
         }
     }
