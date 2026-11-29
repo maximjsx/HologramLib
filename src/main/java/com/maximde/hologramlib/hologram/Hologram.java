@@ -48,8 +48,15 @@ public abstract class Hologram<T extends Hologram<T>> {
     /**
      * Players which will not be automatically added as viewers no matter which render mode
      */
-    @Getter
     private final Set<Player> blacklistedViewers = ConcurrentHashMap.newKeySet();
+
+    /**
+     * @return a snapshot of the blacklisted viewers; use {@link #addToViewerBlacklist(Player)} and
+     * {@link #removeFromViewerBlacklist(Player)} to modify the blacklist
+     */
+    public List<Player> getBlacklistedViewers() {
+        return new ArrayList<>(this.blacklistedViewers);
+    }
 
     /**
      * Checked on every viewer update. Ignored in {@link RenderMode#VIEWER_LIST}.
