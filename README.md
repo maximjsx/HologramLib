@@ -29,13 +29,21 @@
 
 ## Features
 - **Types**    
-Text • Blocks • Items • Leaderboards • Paginated Leaderboards  
+Text • Blocks • Items • Leaderboards (classic, paged, switchable, single display) • Podium • Progress bars • Paged holograms • Hover menus • Particle text and images • Item labels  
 
 - **Dynamic Content**  
-Live animations • MiniMessage formatting • ItemsAdder emojis • PlaceholderAPI
+MiniMessage formatting • Per-player text, with or without PlaceholderAPI • PlaceholderAPI that only sends a packet when a viewer's text changed • ItemsAdder emojis
+
+- **Animations**  
+Text presets: typing, blink, moving gradient, shine, scramble, rainbow, reveal, cycle  
+Motion presets: spin, floating, bounce, pulse, stretch, swing, shake, jelly, pop in/out, or your own keyframes. Interpolated on the client, one packet per keyframe instead of per tick  
+Path animations • Transitions (flip, turn, squash, pop, slide, flap, drop, spin) • Shatter effect
 
 - **Mechanics**  
-Entity attachment • Per-player visibility • View distance control    
+Entity attachment • Per-player visibility • View permission and view conditions • View distance control • Click boxes with a cancellable `HologramInteractEvent`
+
+- **Standalone plugin**  
+Persistent holograms in `holograms.yml`, saved off the main thread with a backup • `/hologramlib` command • Click actions • Import from DecentHolograms, FancyHolograms and HolographicDisplays    
 
 ---
 
@@ -68,7 +76,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.maximjsx:HologramLib:1.8.5'
+    implementation 'com.github.maximjsx:HologramLib:1.8.5.1'
 }
 ```
 
@@ -87,6 +95,37 @@ TextHologram hologram = new TextHologram("unique_id")
 
 manager.spawn(hologram);
 ```
+
+**Step 3: Make it move and react**
+```java
+hologram.setTextProvider(player -> "<gold>Hey " + player.getName());
+manager.applyMotion(hologram, MotionAnimation.floating(0.2F, 40));
+manager.applyAnimation(hologram, TextAnimation.typing("<aqua>", "Welcome to the server"));
+
+@EventHandler
+public void onClick(HologramInteractEvent event) {
+    event.getHologram().ifPresent(clicked -> event.getPlayer().sendMessage("You clicked " + clicked.getId()));
+}
+```
+
+Run `/holo demo` on a test server to see every hologram type and animation spawned around you.
+
+---
+
+## Commands (standalone plugin)
+
+Permission `hologramlib.admin`, aliases `/holo` and `/hl`.
+
+| Command | Description |
+|---------|-------------|
+| `/holo create <id> <text\|item\|block> [content]` | Creates a saved hologram where you stand |
+| `/holo delete\|info\|tp\|movehere <id>` | Manage a hologram |
+| `/holo copy <id> <new id>` | Copies a hologram |
+| `/holo list` • `/holo near [radius]` | Lists holograms |
+| `/holo text\|scale\|billboard\|background\|shadow\|placeholders\|permission <id> <value>` | Edits a hologram |
+| `/holo action <id> add <TYPE:data>` • `/holo action <id> clear` | Click actions: `MESSAGE`, `COMMAND`, `CONSOLE`, `SOUND`, `TELEPORT`, `CONNECT`, `PERMISSION` |
+| `/holo import <decentholograms\|fancyholograms\|holographicdisplays>` | Imports holograms from another plugin |
+| `/holo demo [clear]` | Spawns a showcase of every feature |
 
 ---
 
@@ -110,18 +149,25 @@ manager.spawn(hologram);
 ---
 
 ## Roadmap
-**2026**
-- Switch from resourcepack to playerhead components
-- Switch back to single text holograms for leaderboards - dont split lines
-- More options for leaderboard holograms
-- Interactive holograms
-- Improved animation system
-- Persistant holograms
-- Particle-effect holograms
+**Done in 2026**
+- ✔️ Single text display leaderboards (`TextLeaderboard`)
+- ✔️ Interactive holograms (click events, hover menus, click actions)
+- ✔️ Improved animation system (text and motion presets, paths, transitions)
+- ✔️ Persistent holograms and `/hologramlib` command
+- ✔️ Particle holograms
+- ✔️ Import from DecentHolograms, FancyHolograms and HolographicDisplays
+- ✔️ Player heads as object components (`<head:name>`, no resource pack, 1.21.9+)
+- ✔️ Flicker-free page switching in `PagedLeaderboard` and `SwitchableLeaderboard`
 
+**Next**
+- More leaderboard options
+- `HologramSpawnEvent` and `HologramRemoveEvent`
+- Multi-line editing in `/holo` (`line add|set|remove`), `/holo reload`
+- Paged holograms and menus for saved holograms
+- Shader text effects through an optional resource pack (26.3+)
 
 > [!WARNING]
-> Persistant holograms are still an experimental feature
+> Persistent holograms are new. Keep a backup of `holograms.yml` when you update.
 
 ## Contributors
 Contributions to this repo or the example plugin are welcome!

@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.logging.Level;
 
 @SuppressWarnings({"unused", "UnusedReturnValue"})
 @RequiredArgsConstructor
@@ -94,8 +95,7 @@ public class HologramManager {
                 interactionBox.getInternalAccess().spawn(location, ignorePitchYaw).update();
 
             } catch (Exception e) {
-                Bukkit.getLogger().warning("Error spawning interaction box: " + interactionBox.getId());
-                e.printStackTrace();
+                Bukkit.getLogger().log(Level.WARNING, "Error spawning interaction box: " + interactionBox.getId(), e);
             }
         });
 
@@ -170,8 +170,7 @@ public class HologramManager {
                 pagedLeaderboard.init(location);
             } catch (Exception e) {
                 removeEventHandler(pagedLeaderboard);
-                Bukkit.getLogger().warning("Error spawning PagedLeaderboard with id: " + pagedLeaderboard.getBaseId());
-                e.printStackTrace();
+                Bukkit.getLogger().log(Level.WARNING, "Error spawning PagedLeaderboard with id: " + pagedLeaderboard.getBaseId(), e);
             }
         });
 
@@ -269,8 +268,7 @@ public class HologramManager {
                 hologram.getInternalAccess().spawn(location, ignorePitchYaw).update();
                 spawn(hologram.getInteractionBox(), location, ignorePitchYaw);
             } catch (Exception e) {
-                Bukkit.getLogger().warning("An error occurred while trying to spawn hologram with id: " + hologram.id);
-                e.printStackTrace();
+                Bukkit.getLogger().log(Level.WARNING, "An error occurred while trying to spawn hologram with id: " + hologram.id, e);
             }
 
         });
@@ -455,40 +453,47 @@ public class HologramManager {
     }
 
     /**
+     * @deprecated The manager is this one, use {@link #spawn(SwitchableLeaderboard, Location)}.
+     */
+    @Deprecated
+    public SwitchableLeaderboard spawn(HologramManager manager, SwitchableLeaderboard switchableLeaderboard, Location location) {
+        return manager.spawn(switchableLeaderboard, location);
+    }
+
+    /**
      * Spawns a SwitchableLeaderboard at the specified location
      *
      * @param switchableLeaderboard The switchable leaderboard to spawn
      * @param location The location to spawn at
      * @return The spawned SwitchableLeaderboard
      */
-    public SwitchableLeaderboard spawn(HologramManager manager, SwitchableLeaderboard switchableLeaderboard, Location location) {
+    public SwitchableLeaderboard spawn(SwitchableLeaderboard switchableLeaderboard, Location location) {
 
-        manager.registerEventHandler(switchableLeaderboard);
+        registerEventHandler(switchableLeaderboard);
 
         for (SwitchableLeaderboard.StatMode statMode : switchableLeaderboard.getStatModes().values()) {
             for (LeaderboardHologram page : statMode.getPages()) {
                 page.setFixedRotation();
-                manager.spawn(page, location);
+                spawn(page, location);
             }
         }
 
-        manager.spawn(switchableLeaderboard.getLeftArrow(), location);
-        manager.spawn(switchableLeaderboard.getRightArrow(), location);
-        manager.spawn(switchableLeaderboard.getLeftInteraction(), location);
-        manager.spawn(switchableLeaderboard.getRightInteraction(), location);
+        spawn(switchableLeaderboard.getLeftArrow(), location);
+        spawn(switchableLeaderboard.getRightArrow(), location);
+        spawn(switchableLeaderboard.getLeftInteraction(), location);
+        spawn(switchableLeaderboard.getRightInteraction(), location);
 
         for (SwitchableLeaderboard.StateButton button : switchableLeaderboard.getStateButtons()) {
-            button.getStateHolograms().forEach(stateHologram -> manager.spawn(stateHologram, location));
-            manager.spawn(button.getInteraction(), location);
+            button.getStateHolograms().forEach(stateHologram -> spawn(stateHologram, location));
+            spawn(button.getInteraction(), location);
         }
 
         BukkitTasks.runTask(() -> {
             try {
                 switchableLeaderboard.init(location);
             } catch (Exception e) {
-                manager.removeEventHandler(switchableLeaderboard);
-                Bukkit.getLogger().warning("Error spawning SwitchableLeaderboard with id: " + switchableLeaderboard.getBaseId());
-                e.printStackTrace();
+                removeEventHandler(switchableLeaderboard);
+                Bukkit.getLogger().log(Level.WARNING, "Error spawning SwitchableLeaderboard with id: " + switchableLeaderboard.getBaseId(), e);
             }
         });
 
@@ -496,38 +501,45 @@ public class HologramManager {
     }
 
     /**
+     * @deprecated The manager is this one, use {@link #remove(SwitchableLeaderboard)}.
+     */
+    @Deprecated
+    public boolean remove(HologramManager manager, SwitchableLeaderboard switchableLeaderboard) {
+        return manager.remove(switchableLeaderboard);
+    }
+
+    /**
      * Removes a SwitchableLeaderboard and all its components
      *
-     * @param manager The HologramManager instance
      * @param switchableLeaderboard The switchable leaderboard to remove
      * @return true if successfully removed, false otherwise
      */
-    public boolean remove(HologramManager manager, SwitchableLeaderboard switchableLeaderboard) {
+    public boolean remove(SwitchableLeaderboard switchableLeaderboard) {
         if (switchableLeaderboard == null || !switchableLeaderboard.isSpawned()) {
             return false;
         }
 
-        manager.removeEventHandler(switchableLeaderboard);
+        removeEventHandler(switchableLeaderboard);
 
         boolean success = true;
 
         for (SwitchableLeaderboard.StatMode statMode : switchableLeaderboard.getStatModes().values()) {
             for (LeaderboardHologram page : statMode.getPages()) {
-                success &= manager.remove(page);
+                success &= remove(page);
             }
         }
 
-        success &= manager.remove(switchableLeaderboard.getLeftArrow());
-        success &= manager.remove(switchableLeaderboard.getRightArrow());
-        success &= manager.removeInteractionBox(switchableLeaderboard.getLeftInteraction());
-        success &= manager.removeInteractionBox(switchableLeaderboard.getRightInteraction());
+        success &= remove(switchableLeaderboard.getLeftArrow());
+        success &= remove(switchableLeaderboard.getRightArrow());
+        success &= removeInteractionBox(switchableLeaderboard.getLeftInteraction());
+        success &= removeInteractionBox(switchableLeaderboard.getRightInteraction());
 
 
         for (SwitchableLeaderboard.StateButton button : switchableLeaderboard.getStateButtons()) {
             for (TextHologram stateHologram : button.getStateHolograms()) {
-                success &= manager.remove(stateHologram);
+                success &= remove(stateHologram);
             }
-            success &= manager.removeInteractionBox(button.getInteraction());
+            success &= removeInteractionBox(button.getInteraction());
         }
 
         return success;

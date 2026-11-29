@@ -6,12 +6,12 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 @Getter
 final class CommandFailure extends RuntimeException {
 
-    private final String key;
+    private final Message reply;
     private final TagResolver[] placeholders;
 
-    CommandFailure(String key, TagResolver... placeholders) {
-        super(key, null, false, false);
-        this.key = key;
+    CommandFailure(Message reply, TagResolver... placeholders) {
+        super(reply.key(), null, false, false);
+        this.reply = reply;
         this.placeholders = placeholders;
     }
 }

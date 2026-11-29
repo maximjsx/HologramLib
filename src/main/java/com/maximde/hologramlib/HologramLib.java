@@ -28,7 +28,6 @@ import me.tofaa.entitylib.EntityLib;
 import com.maximde.hologramlib.utils.HologramEntityLibPlatform;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Optional;
@@ -146,10 +145,7 @@ public abstract class HologramLib {
             plugin.getServer().getPluginManager().registerEvents(new PlayerSyncListener(hologramManager), plugin);
 
 
-            PluginManager pluginManager = Bukkit.getPluginManager();
-
-            Plugin placeholderAPIPlugin = pluginManager.getPlugin("PlaceholderAPI");
-            if (placeholderAPIPlugin != null && placeholderAPIPlugin.isEnabled()) {
+            if (isPluginEnabled("PlaceholderAPI")) {
                 plugin.getLogger().log(Level.INFO, "PlaceholderAPI found! Initializing hook...");
                 new PlaceholderAPIHook(PacketEvents.getAPI());
             } else {
@@ -159,8 +155,7 @@ public abstract class HologramLib {
             plugin.getLogger().log(Level.INFO, "Initializing Bedrock player head filter...");
             new BedrockPlayerHeadFilter(PacketEvents.getAPI());
 
-            Plugin headDatabasePlugin = pluginManager.getPlugin("HeadDatabase");
-            if (headDatabasePlugin != null && headDatabasePlugin.isEnabled()) {
+            if (isPluginEnabled("HeadDatabase")) {
                 plugin.getLogger().log(Level.INFO, "HeadDatabase found! Initializing hook...");
                 HeadDatabaseHook.init();
             }
@@ -183,6 +178,11 @@ public abstract class HologramLib {
         } catch (Exception e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to remove holograms on disable", e);
         }
+    }
+
+    private static boolean isPluginEnabled(String name) {
+        Plugin found = Bukkit.getPluginManager().getPlugin(name);
+        return found != null && found.isEnabled();
     }
 
     private static void initializePacketEvents() {

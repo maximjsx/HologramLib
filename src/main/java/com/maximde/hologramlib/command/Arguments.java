@@ -16,52 +16,52 @@ final class Arguments {
 
     private Arguments() {}
 
-    static String require(String[] args, int index, String missingKey) {
-        if (args.length <= index) throw new CommandFailure(missingKey);
+    static String require(String[] args, int index, Message missing) {
+        if (args.length <= index) throw new CommandFailure(missing);
         return args[index];
     }
 
-    static String rest(String[] args, int from, String missingKey) {
-        require(args, from, missingKey);
+    static String rest(String[] args, int from, Message missing) {
+        require(args, from, missing);
         return String.join(" ", Arrays.copyOfRange(args, from, args.length));
     }
 
     static String text(String[] args, int from) {
-        return rest(args, from, "missing-text").replace("\\n", "<newline>");
+        return rest(args, from, Message.MISSING_TEXT).replace("\\n", "<newline>");
     }
 
     static HologramData.Scale scale(String[] args, int from) {
         int given = args.length - from;
         if (given == 1) return HologramData.Scale.uniform(positive(args[from]));
-        if (given != 3) throw new CommandFailure("invalid-scale");
+        if (given != 3) throw new CommandFailure(Message.INVALID_SCALE);
         return new HologramData.Scale(positive(args[from]), positive(args[from + 1]), positive(args[from + 2]));
     }
 
     static float positive(String value) {
         return parseFloat(value)
                 .filter(number -> number > 0 && Float.isFinite(number))
-                .orElseThrow(() -> new CommandFailure("not-positive", unparsed("value", value)));
+                .orElseThrow(() -> new CommandFailure(Message.NOT_POSITIVE, unparsed("value", value)));
     }
 
     static boolean bool(String value) {
         return switch (value.toLowerCase(Locale.ROOT)) {
             case "true" -> true;
             case "false" -> false;
-            default -> throw new CommandFailure("not-boolean", unparsed("value", value));
+            default -> throw new CommandFailure(Message.NOT_BOOLEAN, unparsed("value", value));
         };
     }
 
     static <E extends Enum<E>> E option(Class<E> type, String value) {
-        return Enums.parse(type, value).orElseThrow(() -> new CommandFailure("unknown-option",
+        return Enums.parse(type, value).orElseThrow(() -> new CommandFailure(Message.UNKNOWN_OPTION,
                 unparsed("value", value), unparsed("options", String.join(", ", lowerNames(type.getEnumConstants())))));
     }
 
     static int color(String value) {
-        return ArgbColor.parse(value).orElseThrow(() -> new CommandFailure("invalid-color", unparsed("value", value)));
+        return ArgbColor.parse(value).orElseThrow(() -> new CommandFailure(Message.INVALID_COLOR, unparsed("value", value)));
     }
 
     static ClickAction action(String value) {
-        return ClickAction.parse(value).orElseThrow(() -> new CommandFailure("invalid-action"));
+        return ClickAction.parse(value).orElseThrow(() -> new CommandFailure(Message.INVALID_ACTION));
     }
 
     static boolean isNone(String value) {
