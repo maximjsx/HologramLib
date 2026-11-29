@@ -17,7 +17,7 @@ final class Arguments {
     private Arguments() {}
 
     static String require(String[] args, int index, Message missing) {
-        if (args.length <= index) throw new CommandFailure(missing);
+        if (args.length <= index) throw CommandFailure.withUsage(missing);
         return args[index];
     }
 
@@ -33,7 +33,7 @@ final class Arguments {
     static HologramData.Scale scale(String[] args, int from) {
         int given = args.length - from;
         if (given == 1) return HologramData.Scale.uniform(positive(args[from]));
-        if (given != 3) throw new CommandFailure(Message.INVALID_SCALE);
+        if (given != 3) throw CommandFailure.withUsage(Message.INVALID_SCALE);
         return new HologramData.Scale(positive(args[from]), positive(args[from + 1]), positive(args[from + 2]));
     }
 
@@ -61,7 +61,7 @@ final class Arguments {
     }
 
     static ClickAction action(String value) {
-        return ClickAction.parse(value).orElseThrow(() -> new CommandFailure(Message.INVALID_ACTION));
+        return ClickAction.parse(value).orElseThrow(() -> CommandFailure.withUsage(Message.INVALID_ACTION));
     }
 
     static boolean isNone(String value) {

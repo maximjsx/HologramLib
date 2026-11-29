@@ -5,6 +5,7 @@ import com.maximde.hologramlib.persistence.HologramData;
 import com.maximde.hologramlib.persistence.PersistentHolograms;
 import com.maximde.hologramlib.persistence.importer.HologramImporter;
 import com.maximde.hologramlib.utils.BukkitTasks;
+import com.maximde.hologramlib.utils.Enums;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
@@ -22,10 +23,13 @@ import org.jspecify.annotations.NonNull;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -43,11 +47,43 @@ public final class HologramCommand implements TabExecutor {
 
     private static final Pattern VALID_ID = Pattern.compile("[A-Za-z0-9_-]+");
     private static final List<String> BOOLEANS = List.of("true", "false");
-    private static final List<String> ACTION_TYPES = Arrays.stream(ClickAction.Type.values()).map(type -> type + ":").toList();
+    private static final List<String> SCALES = List.of("0.5", "1", "1.5", "2", "3");
+    private static final List<String> RADII = List.of("10", "20", "50", "100");
+    private static final List<String> ACTION_EXAMPLES = List.of(
+            "message:<green>Hello {player}!",
+            "command:spawn",
+            "console:give {player} diamond",
+            "sound:entity.experience_orb.pickup",
+            "teleport:world:0:64:0",
+            "connect:lobby",
+            "permission:some.permission");
+    private static final Map<HologramData.Type, String> CREATE_USAGES = Map.of(
+            HologramData.Type.TEXT, "create <id> text <text>",
+            HologramData.Type.ITEM, "create <id> item [item]",
+            HologramData.Type.BLOCK, "create <id> block <block>");
+    /**
+     * Old names which still work but are not suggested
+     */
+    private static final Map<String, String> ALIASES = Map.of("text", "content");
+    private static final String NEW_ID = "hologram";
+    private static final String COPY_SUFFIX = "_copy";
     private static final double DEFAULT_NEAR_RADIUS = 20;
 
     private record Subcommand(String usage, int minArgs, boolean playersOnly,
-                              BiConsumer<CommandSender, String[]> handler, Completer completer) {}
+                              BiConsumer<CommandSender, Call> handler, Completer completer) {}
+
+    /**
+     * @param label what the sender typed instead of hologramlib, like holo
+     */
+    private record Call(String label, String[] args) {
+        String arg(int index) {
+            return args[index];
+        }
+
+        int length() {
+            return args.length;
+        }
+    }
 
     @FunctionalInterface
     private interface Completer {
@@ -67,32 +103,45 @@ public final class HologramCommand implements TabExecutor {
 
     private Map<String, Subcommand> buildSubcommands() {
         Map<String, Subcommand> subcommands = new LinkedHashMap<>();
+        subcommands.put("help", new Subcommand("help", 0, false, this::help, Completer.NONE));
         subcommands.put("create", new Subcommand("create <id> <text|item|block> [content]", 2, true,
                 this::create, this::completeCreate));
-        subcommands.put("delete", new Subcommand("delete <id>", 1, false, this::delete, idThen(List.of())));
+        subcommands.put("content", new Subcommand("content <id> <content>", 2, false, this::content,
+                idThen(this::contentSuggestions)));
+        subcommands.put("info", new Subcommand("info <id>", 1, false, this::info, idThen(none())));
         subcommands.put("list", new Subcommand("list", 0, false, this::list, Completer.NONE));
-        subcommands.put("near", new Subcommand("near [radius]", 0, true, this::near, Completer.NONE));
-        subcommands.put("info", new Subcommand("info <id>", 1, false, this::info, idThen(List.of())));
-        subcommands.put("movehere", new Subcommand("movehere <id>", 1, true, this::moveHere, idThen(List.of())));
-        subcommands.put("tp", new Subcommand("tp <id>", 1, true, this::teleport, idThen(List.of())));
-        subcommands.put("copy", new Subcommand("copy <id> <new id>", 2, true, this::copy, idThen(List.of())));
-        subcommands.put("text", new Subcommand("text <id> <content>", 2, false, this::text, idThen(List.of())));
-        subcommands.put("scale", new Subcommand("scale <id> <scale|x y z>", 2, false, (sender, args) ->
-                edit(sender, args[1], data -> data.withScale(Arguments.scale(args, 2))), idThen(List.of())));
-        subcommands.put("billboard", new Subcommand("billboard <id> <fixed|vertical|horizontal|center>", 2, false, (sender, args) ->
-                edit(sender, args[1], data -> data.withBillboard(Arguments.option(Display.Billboard.class, args[2]))),
-                idThen(lowerNames(Display.Billboard.values()))));
-        subcommands.put("background", new Subcommand("background <id> <#AARRGGBB|none>", 2, false, (sender, args) ->
-                edit(sender, args[1], data -> data.withBackgroundColor(isNone(args[2]) ? null : Arguments.color(args[2]))),
-                idThen(List.of("none", "#40000000"))));
-        subcommands.put("shadow", new Subcommand("shadow <id> <true|false>", 2, false, (sender, args) ->
-                edit(sender, args[1], data -> data.withShadow(Arguments.bool(args[2]))), idThen(BOOLEANS)));
-        subcommands.put("placeholders", new Subcommand("placeholders <id> <true|false>", 2, false, (sender, args) ->
-                edit(sender, args[1], data -> data.withPlaceholders(Arguments.bool(args[2]))), idThen(BOOLEANS)));
-        subcommands.put("permission", new Subcommand("permission <id> <permission|none>", 2, false, (sender, args) ->
-                edit(sender, args[1], data -> data.withViewPermission(isNone(args[2]) ? null : args[2])),
-                idThen(List.of("none"))));
-        subcommands.put("action", new Subcommand("action <id> <add <TYPE:data>|clear>", 2, false,
+        subcommands.put("near", new Subcommand("near [radius]", 0, true, this::near, firstArg(() -> RADII)));
+        subcommands.put("tp", new Subcommand("tp <id>", 1, true, this::teleport, idThen(none())));
+        subcommands.put("movehere", new Subcommand("movehere <id>", 1, true, this::moveHere, idThen(none())));
+        subcommands.put("copy", new Subcommand("copy <id> <new id>", 2, true, this::copy,
+                idThen(data -> List.of("<new_id>", freeId(data.id() + COPY_SUFFIX)))));
+        subcommands.put("delete", new Subcommand("delete <id>", 1, false, this::delete, idThen(none())));
+        subcommands.put("scale", new Subcommand("scale <id> <scale|x y z>", 2, false, (sender, call) -> {
+            HologramData.Scale scale = Arguments.scale(call.args(), 2);
+            edit(sender, call, "scale", format(scale), data -> data.withScale(scale));
+        }, idThen(data -> withCurrent(format(data.scale()), SCALES))));
+        subcommands.put("billboard", new Subcommand("billboard <id> <fixed|vertical|horizontal|center>", 2, false, (sender, call) -> {
+            Display.Billboard billboard = Arguments.option(Display.Billboard.class, call.arg(2));
+            edit(sender, call, "billboard", lower(billboard), data -> data.withBillboard(billboard));
+        }, idThen(data -> lowerNames(Display.Billboard.values()))));
+        subcommands.put("background", new Subcommand("background <id> <#AARRGGBB|none>", 2, false, (sender, call) -> {
+            Integer color = isNone(call.arg(2)) ? null : Arguments.color(call.arg(2));
+            edit(sender, call, "background", formatColor(color), data -> data.withBackgroundColor(color));
+        }, idThen(data -> withCurrent(formatColor(data.backgroundColor()), List.of("none", "#40000000", "#80000000")))));
+        subcommands.put("shadow", new Subcommand("shadow <id> <true|false>", 2, false, (sender, call) -> {
+            boolean shadow = Arguments.bool(call.arg(2));
+            edit(sender, call, "shadow", String.valueOf(shadow), data -> data.withShadow(shadow));
+        }, idThen(data -> BOOLEANS)));
+        subcommands.put("placeholders", new Subcommand("placeholders <id> <true|false>", 2, false, (sender, call) -> {
+            boolean placeholders = Arguments.bool(call.arg(2));
+            edit(sender, call, "placeholders", String.valueOf(placeholders), data -> data.withPlaceholders(placeholders));
+        }, idThen(data -> BOOLEANS)));
+        subcommands.put("permission", new Subcommand("permission <id> <permission|none>", 2, false, (sender, call) -> {
+            String permission = isNone(call.arg(2)) ? null : call.arg(2);
+            edit(sender, call, "permission", permission == null ? "none" : permission, data -> data.withViewPermission(permission));
+        }, idThen(data -> withCurrent(Optional.ofNullable(data.viewPermission()).orElse("none"),
+                List.of("none", "hologramlib.view." + data.id())))));
+        subcommands.put("action", new Subcommand("action <id> <add <type:data>|clear>", 2, false,
                 this::action, this::completeAction));
         subcommands.put("import", new Subcommand("import <plugin>", 1, false,
                 this::importHolograms, firstArg(() -> importers.stream().map(HologramImporter::key).toList())));
@@ -102,13 +151,19 @@ public final class HologramCommand implements TabExecutor {
 
     @Override
     public boolean onCommand(@NonNull CommandSender sender, @NonNull Command command, @NonNull String label, String @NonNull [] args) {
-        Subcommand subcommand = args.length == 0 ? null : subcommands.get(args[0].toLowerCase(Locale.ROOT));
+        if (args.length == 0) {
+            messages.send(sender, Message.HELP, unparsed("label", label));
+            return true;
+        }
+        Call call = new Call(label, args);
+        Subcommand subcommand = subcommand(args[0]);
         if (subcommand == null) {
+            messages.send(sender, Message.UNKNOWN_SUBCOMMAND, unparsed("value", args[0]));
             messages.send(sender, Message.HELP, unparsed("label", label));
             return true;
         }
         if (args.length - 1 < subcommand.minArgs()) {
-            messages.send(sender, Message.USAGE, unparsed("label", label), unparsed("usage", subcommand.usage()));
+            sendUsage(sender, call, subcommand);
             return true;
         }
         if (subcommand.playersOnly() && !(sender instanceof Player)) {
@@ -116,39 +171,80 @@ public final class HologramCommand implements TabExecutor {
             return true;
         }
         try {
-            subcommand.handler().accept(sender, args);
+            subcommand.handler().accept(sender, call);
         } catch (CommandFailure failure) {
             messages.send(sender, failure.getReply(), failure.getPlaceholders());
+            if (failure.isShowUsage()) sendUsage(sender, call, subcommand);
         }
         return true;
     }
 
-    private void create(CommandSender sender, String[] args) {
+    private Subcommand subcommand(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        return subcommands.get(ALIASES.getOrDefault(lower, lower));
+    }
+
+    private void sendUsage(CommandSender sender, Call call, Subcommand subcommand) {
+        messages.send(sender, Message.USAGE, unparsed("label", call.label()), unparsed("usage", usage(call, subcommand)));
+    }
+
+    /**
+     * The usage of create depends on the type, the others are fixed
+     */
+    private String usage(Call call, Subcommand subcommand) {
+        if (subcommand == subcommands.get("create") && call.length() > 2) {
+            Optional<HologramData.Type> type = Enums.parse(HologramData.Type.class, call.arg(2));
+            if (type.isPresent()) return CREATE_USAGES.get(type.get());
+        }
+        return subcommand.usage();
+    }
+
+    private void help(CommandSender sender, Call call) {
+        messages.send(sender, Message.HELP, unparsed("label", call.label()));
+    }
+
+    private void create(CommandSender sender, Call call) {
         Player player = (Player) sender;
-        String id = freeId(args[1]);
-        HologramData.Type type = Arguments.option(HologramData.Type.class, args[2]);
+        String id = requireFreeId(call.arg(1));
+        HologramData.Type type = Arguments.option(HologramData.Type.class, call.arg(2));
         String content = switch (type) {
-            case TEXT -> Arguments.text(args, 3);
-            case ITEM -> args.length > 3 ? args[3] : heldItem(player);
-            case BLOCK -> Arguments.require(args, 3, Message.MISSING_BLOCK);
+            case TEXT -> Arguments.text(call.args(), 3);
+            case ITEM -> call.length() > 3 ? call.arg(3) : heldItem(player);
+            case BLOCK -> Arguments.require(call.args(), 3, Message.MISSING_BLOCK);
         };
         save(HologramData.create(id, type, player.getLocation(), content));
         messages.send(sender, Message.CREATED, unparsed("id", id));
+        sendEditButtons(sender, call.label(), id);
     }
 
-    private void delete(CommandSender sender, String[] args) {
-        if (!holograms.delete(args[1])) throw new CommandFailure(Message.UNKNOWN_HOLOGRAM, unparsed("id", args[1]));
-        messages.send(sender, Message.DELETED, unparsed("id", args[1]));
+    private void content(CommandSender sender, Call call) {
+        HologramData data = require(call.arg(1));
+        String content = data.type() == HologramData.Type.TEXT ? Arguments.text(call.args(), 2) : call.arg(2);
+        edit(sender, call, "content", displayContent(content), current -> current.withContent(content));
     }
 
-    private void list(CommandSender sender, String[] args) {
+    private void info(CommandSender sender, Call call) {
+        HologramData data = require(call.arg(1));
+        messages.send(sender, Message.INFO, unparsed("id", data.id()), unparsed("type", lower(data.type())), location(data),
+                unparsed("content", displayContent(data.content())),
+                unparsed("scale", format(data.scale())),
+                unparsed("billboard", lower(data.billboard())),
+                unparsed("background", formatColor(data.backgroundColor())),
+                unparsed("shadow", String.valueOf(data.shadow())),
+                unparsed("permission", data.viewPermission() == null ? "none" : data.viewPermission()),
+                unparsed("placeholders", String.valueOf(data.placeholders())),
+                unparsed("actions", data.actions().isEmpty() ? "none" : data.actions().stream().map(HologramCommand::format).collect(Collectors.joining(", "))));
+        sendEditButtons(sender, call.label(), data.id());
+    }
+
+    private void list(CommandSender sender, Call call) {
         messages.send(sender, Message.LIST_HEADER, unparsed("count", String.valueOf(holograms.all().size())));
         holograms.all().forEach(data -> sendEntry(sender, data));
     }
 
-    private void near(CommandSender sender, String[] args) {
+    private void near(CommandSender sender, Call call) {
         Location location = ((Player) sender).getLocation();
-        double radius = args.length > 1 ? Arguments.positive(args[1]) : DEFAULT_NEAR_RADIUS;
+        double radius = call.length() > 1 ? Arguments.positive(call.arg(1)) : DEFAULT_NEAR_RADIUS;
         List<HologramData> near = holograms.all().stream()
                 .filter(data -> data.world().equals(location.getWorld().getName()))
                 .filter(data -> location.distanceSquared(new Location(location.getWorld(), data.x(), data.y(), data.z())) <= radius * radius)
@@ -157,58 +253,57 @@ public final class HologramCommand implements TabExecutor {
         near.forEach(data -> sendEntry(sender, data));
     }
 
-    private void info(CommandSender sender, String[] args) {
-        HologramData data = require(args[1]);
-        messages.send(sender, Message.INFO, unparsed("id", data.id()), unparsed("type", lower(data.type())), location(data),
-                unparsed("content", data.content()),
-                unparsed("scale", format(data.scale())),
-                unparsed("billboard", lower(data.billboard())),
-                unparsed("permission", data.viewPermission() == null ? "none" : data.viewPermission()),
-                unparsed("placeholders", String.valueOf(data.placeholders())),
-                unparsed("actions", data.actions().isEmpty() ? "none" : data.actions().stream().map(ClickAction::toString).collect(Collectors.joining(", "))));
-    }
-
-    private void moveHere(CommandSender sender, String[] args) {
-        HologramData data = require(args[1]);
-        save(data.withLocation(((Player) sender).getLocation()));
-        messages.send(sender, Message.MOVED, unparsed("id", data.id()));
-    }
-
-    private void teleport(CommandSender sender, String[] args) {
-        HologramData data = require(args[1]);
+    private void teleport(CommandSender sender, Call call) {
+        HologramData data = require(call.arg(1));
         World world = Bukkit.getWorld(data.world());
         if (world == null) throw new CommandFailure(Message.WORLD_NOT_LOADED, unparsed("world", data.world()));
         BukkitTasks.teleport((Player) sender, new Location(world, data.x(), data.y(), data.z(), data.yaw(), 0));
         messages.send(sender, Message.TELEPORTED, unparsed("id", data.id()));
     }
 
-    private void copy(CommandSender sender, String[] args) {
-        HologramData data = require(args[1]);
-        String copyId = freeId(args[2]);
+    private void moveHere(CommandSender sender, Call call) {
+        HologramData data = require(call.arg(1));
+        save(data.withLocation(((Player) sender).getLocation()));
+        messages.send(sender, Message.MOVED, unparsed("id", data.id()));
+    }
+
+    private void copy(CommandSender sender, Call call) {
+        HologramData data = require(call.arg(1));
+        String copyId = requireFreeId(call.arg(2));
         save(data.withId(copyId).withLocation(((Player) sender).getLocation()));
         messages.send(sender, Message.COPIED, unparsed("id", data.id()), unparsed("copy", copyId));
+        sendEditButtons(sender, call.label(), copyId);
     }
 
-    private void text(CommandSender sender, String[] args) {
-        edit(sender, args[1], data -> data.withContent(data.type() == HologramData.Type.TEXT ? Arguments.text(args, 2) : args[2]));
+    private void delete(CommandSender sender, Call call) {
+        if (!holograms.delete(call.arg(1))) throw new CommandFailure(Message.UNKNOWN_HOLOGRAM, unparsed("id", call.arg(1)));
+        messages.send(sender, Message.DELETED, unparsed("id", call.arg(1)));
     }
 
-    private void action(CommandSender sender, String[] args) {
-        switch (args[2].toLowerCase(Locale.ROOT)) {
-            case "clear" -> edit(sender, args[1], data -> data.withActions(List.of()));
-            case "add" -> {
-                ClickAction action = Arguments.action(Arguments.rest(args, 3, Message.INVALID_ACTION));
-                edit(sender, args[1], data -> data.withActions(Stream.concat(data.actions().stream(), Stream.of(action)).toList()));
+    private void action(CommandSender sender, Call call) {
+        HologramData data = require(call.arg(1));
+        switch (call.arg(2).toLowerCase(Locale.ROOT)) {
+            case "clear" -> {
+                save(data.withActions(List.of()));
+                messages.send(sender, Message.ACTIONS_CLEARED, unparsed("id", data.id()));
             }
-            default -> throw new CommandFailure(Message.UNKNOWN_OPTION, unparsed("value", args[2]), unparsed("options", "add, clear"));
+            case "add" -> {
+                ClickAction action = Arguments.action(Arguments.rest(call.args(), 3, Message.INVALID_ACTION));
+                HologramData changed = data.withActions(Stream.concat(data.actions().stream(), Stream.of(action)).toList());
+                save(changed);
+                messages.send(sender, Message.ACTION_ADDED, unparsed("id", data.id()), unparsed("action", format(action)),
+                        unparsed("count", String.valueOf(changed.actions().size())));
+            }
+            default -> throw CommandFailure.withUsage(Message.UNKNOWN_OPTION, unparsed("value", call.arg(2)),
+                    unparsed("options", "add, clear"));
         }
     }
 
-    private void importHolograms(CommandSender sender, String[] args) {
+    private void importHolograms(CommandSender sender, Call call) {
         HologramImporter importer = importers.stream()
-                .filter(candidate -> candidate.key().equalsIgnoreCase(args[1]))
+                .filter(candidate -> candidate.key().equalsIgnoreCase(call.arg(1)))
                 .findFirst()
-                .orElseThrow(() -> new CommandFailure(Message.UNKNOWN_OPTION, unparsed("value", args[1]),
+                .orElseThrow(() -> new CommandFailure(Message.UNKNOWN_OPTION, unparsed("value", call.arg(1)),
                         unparsed("options", importers.stream().map(HologramImporter::key).collect(Collectors.joining(", ")))));
         messages.send(sender, Message.IMPORT_STARTED, unparsed("source", importer.getName()));
         importer.read()
@@ -221,8 +316,8 @@ public final class HologramCommand implements TabExecutor {
                 });
     }
 
-    private void demo(CommandSender sender, String[] args) {
-        if (args.length > 1 && args[1].equalsIgnoreCase("clear")) {
+    private void demo(CommandSender sender, Call call) {
+        if (call.length() > 1 && call.arg(1).equalsIgnoreCase("clear")) {
             demo.clear();
             messages.send(sender, Message.DEMO_CLEARED);
             return;
@@ -239,9 +334,25 @@ public final class HologramCommand implements TabExecutor {
                 unparsed("source", importer.getName()), unparsed("skipped", String.valueOf(skipped)));
     }
 
-    private void edit(CommandSender sender, String id, UnaryOperator<HologramData> change) {
-        save(change.apply(require(id)));
-        messages.send(sender, Message.UPDATED, unparsed("id", id));
+    /**
+     * @param value how the new value is shown in the reply
+     */
+    private void edit(CommandSender sender, Call call, String property, String value, UnaryOperator<HologramData> change) {
+        HologramData data = require(call.arg(1));
+        save(change.apply(data));
+        messages.send(sender, Message.UPDATED, unparsed("id", data.id()), unparsed("property", property), unparsed("value", value));
+    }
+
+    private void sendEditButtons(CommandSender sender, String label, String id) {
+        String prefix = "/" + label + " ";
+        messages.sendButtons(sender, Message.NEXT_STEPS, List.of(
+                new Messages.Button("content", prefix + "content " + id + " "),
+                new Messages.Button("scale", prefix + "scale " + id + " "),
+                new Messages.Button("billboard", prefix + "billboard " + id + " "),
+                new Messages.Button("action", prefix + "action " + id + " add "),
+                new Messages.Button("move here", prefix + "movehere " + id),
+                new Messages.Button("info", prefix + "info " + id),
+                new Messages.Button("delete", prefix + "delete " + id)));
     }
 
     private void save(HologramData data) {
@@ -252,10 +363,20 @@ public final class HologramCommand implements TabExecutor {
         return holograms.get(id).orElseThrow(() -> new CommandFailure(Message.UNKNOWN_HOLOGRAM, unparsed("id", id)));
     }
 
-    private String freeId(String id) {
+    private String requireFreeId(String id) {
         if (!VALID_ID.matcher(id).matches()) throw new CommandFailure(Message.INVALID_ID);
         if (holograms.exists(id)) throw new CommandFailure(Message.ID_TAKEN, unparsed("id", id));
         return id;
+    }
+
+    /**
+     * @return {@code base} if nothing uses it yet, otherwise {@code base} followed by the lowest free number
+     */
+    private String freeId(String base) {
+        if (!holograms.exists(base)) return base;
+        int number = 2;
+        while (holograms.exists(base + number)) number++;
+        return base + number;
     }
 
     private void sendEntry(CommandSender sender, HologramData data) {
@@ -268,16 +389,18 @@ public final class HologramCommand implements TabExecutor {
     }
 
     private List<String> options(String[] args) {
-        if (args.length == 1) return Stream.concat(Stream.of("help"), subcommands.keySet().stream()).toList();
-        Subcommand subcommand = subcommands.get(args[0].toLowerCase(Locale.ROOT));
+        if (args.length == 1) return List.copyOf(subcommands.keySet());
+        Subcommand subcommand = subcommand(args[0]);
         if (subcommand == null) return List.of();
         return subcommand.completer().complete(args.length - 1, args);
     }
 
     private List<String> completeCreate(int position, String[] args) {
         return switch (position) {
+            case 1 -> List.of("<id>", freeId(NEW_ID));
             case 2 -> lowerNames(HologramData.Type.values());
             case 3 -> switch (args[2].toLowerCase(Locale.ROOT)) {
+                case "text" -> List.of("<text>");
                 case "item" -> materials(Material::isItem, args[3]);
                 case "block" -> materials(Material::isBlock, args[3]);
                 default -> List.of();
@@ -290,21 +413,55 @@ public final class HologramCommand implements TabExecutor {
         return switch (position) {
             case 1 -> hologramIds();
             case 2 -> List.of("add", "clear");
-            case 3 -> args[2].equalsIgnoreCase("add") ? ACTION_TYPES : List.of();
+            case 3 -> args[2].equalsIgnoreCase("add") ? ACTION_EXAMPLES : List.of();
             default -> List.of();
         };
     }
 
-    private Completer idThen(List<String> values) {
+    /**
+     * The current text, item or block, so it can be edited instead of typed again
+     */
+    private List<String> contentSuggestions(HologramData data, String[] args) {
+        return switch (data.type()) {
+            case TEXT -> List.of(displayContent(data.content()));
+            case ITEM -> withCurrent(data.content(), materials(Material::isItem, args[2]));
+            case BLOCK -> withCurrent(data.content(), materials(Material::isBlock, args[2]));
+        };
+    }
+
+    private Completer idThen(Function<HologramData, List<String>> values) {
+        return idThen((data, args) -> values.apply(data));
+    }
+
+    /**
+     * Completes the hologram id first, then what {@code values} returns for that hologram
+     */
+    private Completer idThen(ValueCompleter values) {
         return (position, args) -> switch (position) {
             case 1 -> hologramIds();
-            case 2 -> values;
+            case 2 -> holograms.get(args[1]).map(data -> values.complete(data, args)).orElse(List.of());
             default -> List.of();
         };
+    }
+
+    @FunctionalInterface
+    private interface ValueCompleter {
+        List<String> complete(HologramData data, String[] args);
+    }
+
+    private static Function<HologramData, List<String>> none() {
+        return data -> List.of();
     }
 
     private static Completer firstArg(Supplier<List<String>> values) {
         return (position, args) -> position == 1 ? values.get() : List.of();
+    }
+
+    private static List<String> withCurrent(String current, List<String> values) {
+        LinkedHashSet<String> all = new LinkedHashSet<>();
+        all.add(current);
+        all.addAll(values);
+        return List.copyOf(all);
     }
 
     private List<String> hologramIds() {
@@ -322,8 +479,15 @@ public final class HologramCommand implements TabExecutor {
 
     private static String heldItem(Player player) {
         Material held = player.getInventory().getItemInMainHand().getType();
-        if (held.isAir()) throw new CommandFailure(Message.MISSING_ITEM);
+        if (held.isAir()) throw CommandFailure.withUsage(Message.MISSING_ITEM);
         return held.getKey().toString();
+    }
+
+    /**
+     * Shows line breaks the way they are typed
+     */
+    private static String displayContent(String content) {
+        return content.replace("<newline>", "\\n");
     }
 
     private static TagResolver location(HologramData data) {
@@ -332,11 +496,19 @@ public final class HologramCommand implements TabExecutor {
     }
 
     private static String format(double value) {
-        return String.format(Locale.ROOT, "%.2f", value);
+        return String.format(Locale.ROOT, "%.2f", value).replaceAll("\\.?0+$", "");
     }
 
     private static String format(HologramData.Scale scale) {
         if (scale.isUniform()) return format(scale.x());
         return format(scale.x()) + " " + format(scale.y()) + " " + format(scale.z());
+    }
+
+    private static String format(ClickAction action) {
+        return lower(action.type()) + ":" + action.data();
+    }
+
+    private static String formatColor(Integer color) {
+        return color == null ? "none" : String.format(Locale.ROOT, "#%08X", color);
     }
 }

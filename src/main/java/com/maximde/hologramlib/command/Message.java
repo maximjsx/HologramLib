@@ -7,6 +7,7 @@ public enum Message {
     HELP,
     USAGE,
     PLAYERS_ONLY,
+    UNKNOWN_SUBCOMMAND,
 
     UNKNOWN_HOLOGRAM,
     ID_TAKEN,
@@ -29,6 +30,12 @@ public enum Message {
     MOVED,
     TELEPORTED,
     COPIED,
+    ACTION_ADDED,
+    ACTIONS_CLEARED,
+
+    NEXT_STEPS,
+    BUTTON,
+    BUTTON_HOVER,
 
     IMPORT_STARTED,
     IMPORTED,

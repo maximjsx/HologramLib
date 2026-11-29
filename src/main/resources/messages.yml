@@ -1,12 +1,19 @@
-prefix: '<gradient:#ff6000:#ffc663>HologramLib</gradient> <dark_gray>»</dark_gray> '
+# Messages use MiniMessage: https://docs.advntr.dev/minimessage/format.html
+# Placeholders look like <id>. Write \< for a literal <.
+# Do not change the version. When a new HologramLib changes the message format it renames this file
+# to messages.yml.old and writes fresh defaults.
+version: 1
+
+prefix: '<gradient:#69fff2:#ff7dad>[HologramLib]</gradient> '
 players-only: '<red>Only players can do that.'
 usage: '<gray>Usage: <white>/<label> <usage>'
+unknown-subcommand: '<red>There is no subcommand <white><value></white>, these exist:'
 
 unknown-hologram: '<red>There is no saved hologram called <white><id></white>.'
 id-taken: '<red>The id <white><id></white> is already used.'
 invalid-id: '<red>Ids may only contain letters, digits, <white>_</white> and <white>-</white>.'
 unknown-content: '<red><white><content></white> is no known item or block.'
-missing-text: '<red>Write the text, <white>\n</white> starts a new line.'
+missing-text: '<red>The text is missing, <white>\n</white> starts a new line.'
 missing-item: '<red>Hold an item or name one, like <white>diamond_sword</white>.'
 missing-block: '<red>Name the block, like <white>oak_stairs[facing=east]</white>.'
 not-positive: '<red><white><value></white> is not a positive number.'
@@ -14,15 +21,21 @@ invalid-scale: '<red>Give one scale or three, for x, y and z.'
 not-boolean: '<red>Use true or false, not <white><value></white>.'
 unknown-option: '<red><white><value></white> is none of <white><options></white>.'
 invalid-color: '<red>Colors are #RRGGBB or #AARRGGBB, not <white><value></white>.'
-invalid-action: '<red>Write the action as TYPE:data, the types are MESSAGE, COMMAND, CONSOLE, SOUND, TELEPORT, CONNECT and PERMISSION.'
+invalid-action: '<red>Write the action as <white>type:data</white>, the types are message, command, console, sound, teleport, connect and permission.'
 world-not-loaded: '<red>The world <white><world></white> is not loaded.'
 
-created: '<green>Created <white><id></white>.'
+created: '<green>Created <white><id></white> where you stand.'
 deleted: '<green>Deleted <white><id></white>.'
-updated: '<green>Updated <white><id></white>.'
+updated: '<green>Set the <property> of <white><id></white> to <white><value></white>.'
 moved: '<green>Moved <white><id></white> to you.'
 teleported: '<green>Teleported you to <white><id></white>.'
 copied: '<green>Copied <white><id></white> to <white><copy></white>.'
+action-added: '<green>Added <white><action></white> to <white><id></white>. Click actions: <white><count></white>'
+actions-cleared: '<green>Removed all click actions from <white><id></white>.'
+
+next-steps: '<gray>Edit it:'
+button: '<gray>[<aqua><label></aqua>]'
+button-hover: '<gray>Click to type <white><command></white>'
 
 import-started: '<gray>Importing from <source>...'
 imported: '<green>Imported <white><count></white> holograms from <source>, skipped <white><skipped></white>.'
@@ -33,26 +46,34 @@ demo-started: '<green>Spawning <white><count></white> demo stations around you, 
 demo-cleared: '<green>Removed the demo.'
 
 list-header: '<gold><count> saved holograms:'
-list-entry: '<gray>- <white><id></white> <dark_gray>(<type>, <world> <x> <y> <z>)'
+list-entry: '<gray>- <white><id></white> (<type>, <world> <x> <y> <z>)'
 near-header: '<gold><count> saved holograms within <radius> blocks:'
 info: |-
   <gold><id></gold> <gray>(<type>)
   <gray>Location: <white><world> <x> <y> <z></white>
   <gray>Content: <white><content></white>
   <gray>Scale: <white><scale></white>, billboard: <white><billboard></white>
+  <gray>Background: <white><background></white>, shadow: <white><shadow></white>
   <gray>Permission: <white><permission></white>, placeholders: <white><placeholders></white>
   <gray>Actions: <white><actions></white>
 help: |-
-  <gold>HologramLib commands
-  <white>/<label> create \<id> text \<text></white> <gray>new text hologram, <white>\n</white> starts a new line
-  <white>/<label> create \<id> item [item]</white> <gray>new item hologram, the held item by default
-  <white>/<label> create \<id> block \<block></white> <gray>new block hologram
-  <white>/<label> text \<id> \<text></white> <gray>changes the text, item or block
-  <white>/<label> delete|info|movehere|tp \<id></white>
+  <gold>HologramLib commands</gold> <gray>(<white>\<id></white> is the name you gave the hologram)
+  <white>/<label> create \<id> text \<text></white> <gray>text hologram, <white>\n</white> starts a new line
+  <white>/<label> create \<id> item [item]</white> <gray>item hologram, the held item by default
+  <white>/<label> create \<id> block \<block></white> <gray>block hologram
+  <white>/<label> content \<id> \<content></white> <gray>changes the text, item or block
+  <white>/<label> info \<id></white> <gray>shows every setting
+  <white>/<label> list</white> <gray>all holograms, <white>near [radius]</white> only close ones
+  <white>/<label> tp \<id></white> <gray>teleports you to it
+  <white>/<label> movehere \<id></white> <gray>moves it to you
   <white>/<label> copy \<id> \<new id></white> <gray>copies it to where you stand
-  <white>/<label> list</white> <gray>or <white>near [radius]</white>
-  <white>/<label> scale|billboard|background|shadow|placeholders|permission \<id> \<value></white>
-  <white>/<label> scale \<id> \<x> \<y> \<z></white> <gray>stretches it per axis
-  <white>/<label> action \<id> add \<TYPE:data>|clear</white> <gray>MESSAGE, COMMAND, CONSOLE, SOUND, TELEPORT, CONNECT, PERMISSION
-  <white>/<label> import decentholograms|fancyholograms|holographicdisplays</white> <gray>copies the holograms of that plugin
-  <white>/<label> demo [clear]</white> <gray>shows every hologram feature around you
+  <white>/<label> delete \<id></white>
+  <white>/<label> scale \<id> \<scale></white> <gray>or <white>\<x> \<y> \<z></white> to stretch it
+  <white>/<label> billboard \<id> \<fixed|vertical|horizontal|center></white> <gray>how it turns to players
+  <white>/<label> background \<id> \<#AARRGGBB|none></white> <gray>background of text
+  <white>/<label> shadow \<id> \<true|false></white> <gray>text shadow
+  <white>/<label> placeholders \<id> \<true|false></white> <gray>PlaceholderAPI per player
+  <white>/<label> permission \<id> \<permission|none></white> <gray>only players with it see it
+  <white>/<label> action \<id> add \<type:data></white> <gray>runs on click, <white>clear</white> removes all
+  <white>/<label> import \<plugin></white> <gray>from DecentHolograms, FancyHolograms or HolographicDisplays
+  <white>/<label> demo [clear]</white> <gray>shows every feature around you

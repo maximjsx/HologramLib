@@ -122,8 +122,8 @@ Permission `hologramlib.admin`, aliases `/holo` and `/hl`.
 | `/holo delete\|info\|tp\|movehere <id>` | Manage a hologram |
 | `/holo copy <id> <new id>` | Copies a hologram |
 | `/holo list` • `/holo near [radius]` | Lists holograms |
-| `/holo text\|scale\|billboard\|background\|shadow\|placeholders\|permission <id> <value>` | Edits a hologram |
-| `/holo action <id> add <TYPE:data>` • `/holo action <id> clear` | Click actions: `MESSAGE`, `COMMAND`, `CONSOLE`, `SOUND`, `TELEPORT`, `CONNECT`, `PERMISSION` |
+| `/holo content\|scale\|billboard\|background\|shadow\|placeholders\|permission <id> <value>` | Edits a hologram |
+| `/holo action <id> add <type:data>` • `/holo action <id> clear` | Click actions: `message`, `command`, `console`, `sound`, `teleport`, `connect`, `permission`, e.g. `command:spawn` |
 | `/holo import <decentholograms\|fancyholograms\|holographicdisplays>` | Imports holograms from another plugin |
 | `/holo demo [clear]` | Spawns a showcase of every feature |
 
