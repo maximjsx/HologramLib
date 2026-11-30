@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -50,6 +51,23 @@ public class PlayerUtils {
 
     private static final Set<UUID> loadingHeads = ConcurrentHashMap.newKeySet();
 
+    // A lookup that failed on the way, a timeout or Mojang's rate limit, is tried again after this instead of being
+    // cached until the restart. A player that does not exist is cached like one that does.
+    private static final long RETRY_AFTER_MILLIS = 60_000;
+    private static final Map<Object, Long> failedAt = new ConcurrentHashMap<>();
+
+    private static boolean failedRecently(Object key) {
+        Long at = failedAt.get(key);
+        if (at == null) return false;
+        if (System.currentTimeMillis() - at < RETRY_AFTER_MILLIS) return true;
+        failedAt.remove(key, at);
+        return false;
+    }
+
+    private static void markFailed(Object key) {
+        failedAt.put(key, System.currentTimeMillis());
+    }
+
     public static void loadPlaceholders() {
         try {
             getPlayerHead(UUID.fromString(PLACEHOLDER_PROFILE));
@@ -59,7 +77,11 @@ public class PlayerUtils {
     }
 
     public static CompletableFuture<String> getPlayerHeadAsync(UUID uuid) {
-        Optional<String> cached = playerHeadCache.get(uuid);
+        Optional<String> cached;
+        // the cache reorders itself on every read, so reads need the lock too
+        synchronized (playerHeadCache) {
+            cached = playerHeadCache.get(uuid);
+        }
         if (cached != null && cached.isPresent()) {
             return CompletableFuture.completedFuture(cached.get());
         }
@@ -114,6 +136,7 @@ public class PlayerUtils {
                 return cached;
             }
         }
+        if (failedRecently(key)) return Optional.empty();
 
         try {
             URL url = new URI("https://api.mojang.com/users/profiles/minecraft/" + key).toURL();
@@ -149,6 +172,13 @@ public class PlayerUtils {
                 }
                 return result;
             }
+        } catch (FileNotFoundException nobodyHasTheName) {
+            // Mojang answers 404 for a name that no account has
+            Optional<UUID> result = Optional.empty();
+            synchronized (uuidCache) {
+                uuidCache.put(key, result);
+            }
+            return result;
         } catch (SocketTimeoutException e) {
             Bukkit.getLogger().log(Level.WARNING, "Timeout while fetching UUID for " + key);
         } catch (IOException e) {
@@ -157,11 +187,8 @@ public class PlayerUtils {
             Bukkit.getLogger().log(Level.WARNING, "Error fetching UUID for " + key, exception);
         }
 
-        Optional<UUID> result = Optional.empty();
-        synchronized (uuidCache) {
-            uuidCache.put(key, result);
-        }
-        return result;
+        markFailed(key);
+        return Optional.empty();
     }
 
     /**
@@ -181,6 +208,8 @@ public class PlayerUtils {
             }
         }
 
+        if (failedRecently(uuid)) return null;
+
         if (!loadingHeads.add(uuid)) {
             Bukkit.getLogger().log(Level.FINE, "Already loading head for " + uuid);
             return null;
@@ -188,6 +217,8 @@ public class PlayerUtils {
 
         try {
             String skinUrl = getPlayerSkinUrl(uuid);
+            // the skin could not be looked up this time, a cached default head would stay until the restart
+            if (failedRecently(uuid)) return null;
             if (skinUrl == null) {
                 Bukkit.getLogger().log(Level.WARNING, "Could not retrieve skin URL for " + uuid);
                 synchronized (playerHeadCache) {
@@ -199,9 +230,7 @@ public class PlayerUtils {
             String[] hexColors = getPixelColorsFromSkin(skinUrl);
             if (hexColors == null || hexColors.length < 64) {
                 Bukkit.getLogger().log(Level.WARNING, "Invalid pixel colors for " + uuid);
-                synchronized (playerHeadCache) {
-                    playerHeadCache.put(uuid, Optional.empty());
-                }
+                markFailed(uuid);
                 return null;
             }
 
@@ -230,9 +259,7 @@ public class PlayerUtils {
             return result;
         } catch (Exception exception) {
             Bukkit.getLogger().log(Level.WARNING, "Failed to generate player head for " + uuid, exception);
-            synchronized (playerHeadCache) {
-                playerHeadCache.put(uuid, Optional.empty());
-            }
+            markFailed(uuid);
             return null;
         } finally {
             loadingHeads.remove(uuid);
@@ -312,13 +339,23 @@ public class PlayerUtils {
                 return cached.orElse(DEFAULT_SKIN_URL);
             }
         }
-
+        if (failedRecently(uuid)) return DEFAULT_SKIN_URL;
 
         InputStreamReader reader = null;
         try {
             String uuidString = uuid.toString().replace("-", "");
             URL url = new URL("https://sessionserver.mojang.com/session/minecraft/profile/" + uuidString);
             URLConnection connection = createConnection(url);
+
+            // no profile for this uuid, an offline mode player for example
+            if (connection instanceof HttpURLConnection http
+                    && (http.getResponseCode() == HttpURLConnection.HTTP_NO_CONTENT
+                    || http.getResponseCode() == HttpURLConnection.HTTP_NOT_FOUND)) {
+                synchronized (skinUrlCache) {
+                    skinUrlCache.put(uuid, Optional.of(DEFAULT_SKIN_URL));
+                }
+                return DEFAULT_SKIN_URL;
+            }
 
             reader = new InputStreamReader(connection.getInputStream());
             JsonObject profile = JsonParser.parseReader(reader).getAsJsonObject();
@@ -364,9 +401,8 @@ public class PlayerUtils {
             }
         }
 
-        synchronized (skinUrlCache) {
-            skinUrlCache.put(uuid, Optional.of(DEFAULT_SKIN_URL));
-        }
+        // the default skin for now, the real one is looked up again later
+        markFailed(uuid);
         return DEFAULT_SKIN_URL;
     }
 }

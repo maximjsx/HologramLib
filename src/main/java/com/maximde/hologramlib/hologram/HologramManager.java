@@ -359,6 +359,7 @@ public class HologramManager {
     }
 
     public boolean remove(LeaderboardHologram leaderboardHologram) {
+        leaderboardHologram.forget();
         boolean success = true;
 
         for (TextHologram textHologram : leaderboardHologram.getAllTextHolograms()) {
@@ -455,6 +456,12 @@ public class HologramManager {
         return this.spawn(source.copy(id), source.getLocation());
     }
 
+    /**
+     * @deprecated {@code persistent} does nothing, the copy only keeps the pitch and yaw of the source location. Use
+     * {@link #copyHologram(Hologram, String)}, or {@link com.maximde.hologramlib.persistence.PersistentHolograms}
+     * for a copy that is saved.
+     */
+    @Deprecated
     public <H extends Hologram<H>> Hologram<H> copyHologram(H source, String id, boolean persistent) {
         return this.spawn(source.copy(id), source.getLocation(), false);
     }
@@ -463,6 +470,10 @@ public class HologramManager {
         return this.spawn(source.copy(), source.getLocation());
     }
 
+    /**
+     * @deprecated {@code persistent} does nothing, see {@link #copyHologram(Hologram, String, boolean)}.
+     */
+    @Deprecated
     public <H extends Hologram<H>> Hologram<H> copyHologram(H source, boolean persistent) {
         return this.spawn(source.copy(), source.getLocation(), false);
     }

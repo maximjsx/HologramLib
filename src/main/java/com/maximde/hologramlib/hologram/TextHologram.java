@@ -186,7 +186,6 @@ public class TextHologram extends Hologram<TextHologram> {
     protected EntityMeta applyMeta() {
         TextDisplayMeta meta = (TextDisplayMeta) super.entity.getEntityMeta();
 
-        // Set the text, if PlaceholderAPI is enabled, we'll handle it per-player in the hook
         // Viewers have an unchanged text already and sending it again serializes it for each of them. Per-player
         // texts always go out, the packet is what makes the listener work them out again.
         if (hasPerPlayerText() || meta.getText() != this.text) meta.setText(this.text);
