@@ -20,6 +20,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -36,14 +37,21 @@ public final class HologramStore {
         return thread;
     });
 
+    // only the newest of the saves that wait is written, the file of an older one would be replaced right after
+    private final AtomicReference<List<HologramData>> waiting = new AtomicReference<>();
+
+    // No timeout, a big file on a slow disk would count as failed while it is still being read.
     public CompletableFuture<List<HologramData>> load() {
-        return CompletableFuture.supplyAsync(this::readFile, io)
-                .orTimeout(IO_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        return CompletableFuture.supplyAsync(this::readFile, io);
     }
 
+    /**
+     * Writes the holograms off the calling thread. Turning thousands of them into YAML takes long enough to be
+     * felt on the main thread, so that happens there too.
+     */
     public CompletableFuture<Void> save(Collection<HologramData> holograms) {
-        String yaml = toYaml(holograms);
-        return CompletableFuture.runAsync(() -> writeFile(yaml), io)
+        waiting.set(List.copyOf(holograms));
+        return CompletableFuture.runAsync(this::writeWaiting, io)
                 .orTimeout(IO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .whenComplete((ignored, error) -> {
                     if (error != null) logger.log(Level.SEVERE, "Could not save " + file.getFileName(), error);
@@ -59,6 +67,11 @@ public final class HologramStore {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    private void writeWaiting() {
+        List<HologramData> holograms = waiting.getAndSet(null);
+        if (holograms != null) writeFile(toYaml(holograms));
     }
 
     private List<HologramData> readFile() {

@@ -119,9 +119,11 @@ public final class BukkitTasks {
     /**
      * A timer whose first run is spread over the period, so tasks started in the same tick with the same period do
      * not all run in the same tick from then on. For the many small tasks of the same kind, like the viewer checks.
+     * They share one scheduler task, see {@link SpreadTimer}.
      */
     public static TaskHandle runTaskTimerSpread(Runnable runnable, long period) {
         long safePeriod = Math.max(1L, period);
+        if (safePeriod <= SpreadTimer.LONGEST_PERIOD) return SpreadTimer.add(runnable, safePeriod);
         long delay = 1L + Math.floorMod(SPREAD.getAndIncrement(), safePeriod);
         return runTaskTimer(runnable, delay, safePeriod);
     }

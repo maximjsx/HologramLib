@@ -95,7 +95,7 @@ public class HologramManager {
 
         BukkitTasks.runTask(() -> {
             try {
-                interactionBox.getInternalAccess().spawn(location, ignorePitchYaw).update();
+                interactionBox.getInternalAccess().spawn(location, ignorePitchYaw).updateAfterSpawn();
 
             } catch (Exception e) {
                 Bukkit.getLogger().log(Level.WARNING, "Error spawning interaction box: " + interactionBox.getId(), e);
@@ -268,7 +268,7 @@ public class HologramManager {
             // Removed again before this tick, spawning now would leave an entity nothing can remove.
             if (hologramsMap.get(hologram.getId()) != hologram) return;
             try {
-                hologram.getInternalAccess().spawn(location, ignorePitchYaw).update();
+                hologram.getInternalAccess().spawn(location, ignorePitchYaw).updateAfterSpawn();
                 spawn(hologram.getInteractionBox(), location, ignorePitchYaw);
             } catch (Exception e) {
                 Bukkit.getLogger().log(Level.WARNING, "An error occurred while trying to spawn hologram with id: " + hologram.id, e);

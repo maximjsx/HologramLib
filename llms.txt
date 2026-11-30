@@ -212,7 +212,7 @@ manager.spawn(box, location);
 manager.getInteractionBox("id"); manager.getHologramOf(box); manager.removeInteractionBox("id");
 box.triggerInteraction(player);  // runs the callback as if clicked
 ```
-InteractionBox has the same viewer API as holograms: constructor `new InteractionBox(id, RenderMode, onInteract)`, `addViewer`, `removeViewer`, `getViewers`, `show`, `hide`, `addToViewerBlacklist`, `setViewCondition`, `attach(entityId)`, `attachToPlayer`, `detach`, `teleport`, `setUpdateTaskPeriod`, `setMaxPlayerRenderDistanceSquared`, `setWidth`, `setHeight`, `setSize(Vector3F)`, `getSize()`, `copy()`, `copy(id)`, `update()`.
+InteractionBox has the same viewer API as holograms: constructor `new InteractionBox(id, RenderMode, onInteract)`, `addViewer`, `removeViewer`, `getViewers`, `show`, `hide`, `addToViewerBlacklist`, `setViewCondition`, `attach(entityId)`, `attachToPlayer`, `detach`, `teleport`, `setUpdateTaskPeriod`, `setMaxPlayerRenderDistanceSquared`, `setWidth`, `setHeight`, `setSize(Vector3F)`, `getSize()`, `copy()`, `copy(id)`, `update()`. The box a hologram gets from `onInteract` takes over the hologram's viewers instead of working them out itself, unless it was given its own render mode, view condition or a shorter render distance.
 
 Event, fired before onInteract, cancelling skips the callback, called on the player's thread (region thread on Folia):
 ```java
@@ -437,7 +437,7 @@ PlaceholderAPIHook.isEnabled();                      // PlaceholderAPI detected
 
 ## Commands (permission hologramlib.admin, alias /hl)
 
-`create <id> text <text>` (`\n` = new line), `create <id> item [item]` (held item by default), `create <id> block <block>`, `content <id> <content>`, `info <id>`, `list`, `near [radius]`, `tp <id>`, `movehere <id>`, `copy <id> <new id>`, `delete <id>`, `scale <id> <scale|x y z>`, `billboard <id> <fixed|vertical|horizontal|center>`, `background <id> <#AARRGGBB|none>`, `shadow <id> <true|false>`, `placeholders <id> <true|false>`, `permission <id> <permission|none>`, `action <id> add <type:data>`, `action <id> clear`, `import <decentholograms|fancyholograms|holographicdisplays>`, `demo [clear]`, `help`.
+`create <id> text <text>` (`\n` = new line), `create <id> item [item]` (held item by default), `create <id> block <block>`, `content <id> <content>`, `info <id>`, `list [page]` (50 a page), `near [radius]`, `tp <id>`, `movehere <id>`, `copy <id> <new id>`, `delete <id>`, `scale <id> <scale|x y z>`, `billboard <id> <fixed|vertical|horizontal|center>`, `background <id> <#AARRGGBB|none>`, `shadow <id> <true|false>`, `placeholders <id> <true|false>`, `permission <id> <permission|none>`, `action <id> add <type:data>`, `action <id> clear`, `import <decentholograms|fancyholograms|holographicdisplays>`, `demo [clear]`, `help`.
 
 Click actions (run in order, `{player}` = player name):
 - `message:<MiniMessage>`

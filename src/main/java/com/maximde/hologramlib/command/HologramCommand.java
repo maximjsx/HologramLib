@@ -66,6 +66,8 @@ public final class HologramCommand implements TabExecutor {
     private static final String NEW_ID = "hologram";
     private static final String COPY_SUFFIX = "_copy";
     private static final double DEFAULT_NEAR_RADIUS = 20;
+    private static final int LIST_PAGE_SIZE = 50;
+    private static final int MAX_SUGGESTIONS = 100;
 
     private record Subcommand(String usage, int minArgs, boolean playersOnly,
                               BiConsumer<CommandSender, Call> handler, Completer completer) {}
@@ -102,7 +104,7 @@ public final class HologramCommand implements TabExecutor {
         subcommands.put("content", new Subcommand("content <id> <content>", 2, false, this::content,
                 idThen(this::contentSuggestions)));
         subcommands.put("info", new Subcommand("info <id>", 1, false, this::info, idThen(none())));
-        subcommands.put("list", new Subcommand("list", 0, false, this::list, Completer.NONE));
+        subcommands.put("list", new Subcommand("list [page]", 0, false, this::list, Completer.NONE));
         subcommands.put("near", new Subcommand("near [radius]", 0, true, this::near, firstArg(() -> RADII)));
         subcommands.put("tp", new Subcommand("tp <id>", 1, true, this::teleport, idThen(none())));
         subcommands.put("movehere", new Subcommand("movehere <id>", 1, true, this::moveHere, idThen(none())));
@@ -229,7 +231,9 @@ public final class HologramCommand implements TabExecutor {
 
     private void list(CommandSender sender, Call call) {
         messages.send(sender, Message.LIST_HEADER, unparsed("count", String.valueOf(holograms.all().size())));
-        holograms.all().forEach(data -> sendEntry(sender, data));
+        // a page at a time, every hologram of a big server at once floods the chat and can kick the client
+        int page = call.length() > 1 ? Math.max(1, (int) Arguments.positive(call.arg(1))) : 1;
+        holograms.all().stream().skip((page - 1L) * LIST_PAGE_SIZE).limit(LIST_PAGE_SIZE).forEach(data -> sendEntry(sender, data));
     }
 
     private void near(CommandSender sender, Call call) {
@@ -240,7 +244,7 @@ public final class HologramCommand implements TabExecutor {
                 .filter(data -> location.distanceSquared(new Location(location.getWorld(), data.x(), data.y(), data.z())) <= radius * radius)
                 .toList();
         messages.send(sender, Message.NEAR_HEADER, unparsed("count", String.valueOf(near.size())), unparsed("radius", format(radius)));
-        near.forEach(data -> sendEntry(sender, data));
+        near.stream().limit(LIST_PAGE_SIZE).forEach(data -> sendEntry(sender, data));
     }
 
     private void teleport(CommandSender sender, Call call) {
@@ -369,7 +373,9 @@ public final class HologramCommand implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(@NonNull CommandSender sender, @NonNull Command command, @NonNull String alias, String @NonNull [] args) {
-        return StringUtil.copyPartialMatches(args[args.length - 1], options(args), new ArrayList<>());
+        List<String> matches = StringUtil.copyPartialMatches(args[args.length - 1], options(args), new ArrayList<>());
+        // the client gets them all in one packet, with thousands of holograms that is too much for every key press
+        return matches.size() > MAX_SUGGESTIONS ? matches.subList(0, MAX_SUGGESTIONS) : matches;
     }
 
     private List<String> options(String[] args) {

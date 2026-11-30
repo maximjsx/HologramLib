@@ -162,7 +162,7 @@ Permission `hologramlib.admin`, alias `/hl`.
 | `/hl create <id> <text\|item\|block> [content]` | Creates a saved hologram where you stand |
 | `/hl delete\|info\|tp\|movehere <id>` | Manage a hologram |
 | `/hl copy <id> <new id>` | Copies a hologram |
-| `/hl list`, `/hl near [radius]` | Lists all holograms or the ones close to you |
+| `/hl list [page]`, `/hl near [radius]` | Lists all holograms, 50 a page, or the ones close to you |
 | `/hl content\|scale\|billboard\|background\|shadow\|placeholders\|permission <id> <value>` | Edits a hologram |
 | `/hl action <id> add <type:data>`, `/hl action <id> clear` | Click actions: `message`, `command`, `console`, `sound`, `teleport`, `connect`, `permission`, e.g. `command:spawn` |
 | `/hl import <decentholograms\|fancyholograms\|holographicdisplays>` | Imports holograms from another plugin |

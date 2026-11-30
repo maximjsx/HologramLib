@@ -208,6 +208,53 @@ public class InteractionBox {
         return this;
     }
 
+    // the manager's first update, see Hologram#updateAfterSpawn
+    void updateAfterSpawn() {
+        this.updateAffectedPlayers(true);
+        EntityMeta meta = this.entity.getEntityMeta();
+        meta.setNotifyAboutChanges(false);
+        try {
+            this.applyMeta();
+        } finally {
+            meta.setNotifyAboutChanges(true);
+        }
+    }
+
+    /**
+     * Whether this is the box of a hologram that is shown to the same players anyway. It then takes over the
+     * hologram's viewers instead of working them out a second time, which halves the work of clickable holograms.
+     * A box that was given its own render mode, view condition or a shorter distance keeps checking for itself.
+     */
+    private boolean followsOwner() {
+        Hologram<?> owner = this.owner;
+        if (owner == null || owner.isDead() || owner.getInteractionBox() != this) return false;
+        if (this.renderMode != RenderMode.ALL && this.renderMode != RenderMode.NEARBY) return false;
+        RenderMode ownerMode = owner.getRenderMode();
+        if (ownerMode != RenderMode.ALL && ownerMode != RenderMode.NEARBY && ownerMode != RenderMode.NOT_ATTACHED_PLAYER) return false;
+        return this.viewCondition == owner.getViewCondition()
+                && this.maxPlayerRenderDistanceSquared >= owner.getMaxPlayerRenderDistanceSquared();
+    }
+
+    /**
+     * Takes over the viewers of the hologram this box belongs to. Does nothing for a box that checks for itself.
+     */
+    void followOwner() {
+        if (this.dead || !followsOwner()) return;
+        Set<UUID> ownerViewers = this.owner.getViewerUUIDs();
+        Set<UUID> viewers = this.entity.getViewers();
+        if (viewers.isEmpty() && ownerViewers.isEmpty()) return;
+
+        for (UUID viewer : viewers) {
+            if (!ownerViewers.contains(viewer)) this.entity.removeViewer(viewer);
+        }
+        for (UUID viewer : ownerViewers) {
+            if (viewers.contains(viewer)) continue;
+            Player player = Bukkit.getPlayer(viewer);
+            if (player == null || this.blacklistedViewers.contains(player)) continue;
+            this.addViewer(player);
+        }
+    }
+
     protected void validateId(String id) {
         if (id.contains(" ")) {
             throw new IllegalArgumentException("The interaction ID cannot contain spaces! (" + id + ")");
@@ -252,6 +299,11 @@ public class InteractionBox {
     private void updateAffectedPlayers(boolean sharedPositions) {
         if(this.dead) return;
 
+        if (followsOwner()) {
+            followOwner();
+            return;
+        }
+
         if(renderMode == RenderMode.VIEWER_LIST) {
             if (attachedEntityId != null) {
                 Player attachedPlayer = attachedPlayer();
@@ -285,7 +337,8 @@ public class InteractionBox {
         if (world != null && (this.renderMode == RenderMode.ALL || this.renderMode == RenderMode.NEARBY || this.renderMode == RenderMode.NOT_ATTACHED_PLAYER)) {
             PlayerPositions.Snapshot inWorld = sharedPositions ? PlayerPositions.of(world) : PlayerPositions.take(world);
             Player hiddenFrom = this.renderMode == RenderMode.NOT_ATTACHED_PLAYER ? attachedPlayer() : null;
-            Set<UUID> viewersToRemove = new HashSet<>(this.entity.getViewers());
+            Set<UUID> viewers = this.entity.getViewers();
+            Set<UUID> viewersToRemove = viewers.isEmpty() ? null : new HashSet<>(viewers);
 
             for (int index = 0; index < inWorld.size(); index++) {
                 // the distance comes first, it is the cheapest check and sorts out most players
@@ -293,11 +346,11 @@ public class InteractionBox {
                 Player player = inWorld.players()[index];
                 if (!player.isOnline() || player.equals(hiddenFrom)) continue;
                 if (this.blacklistedViewers.contains(player) || !this.viewCondition.test(player)) continue;
-                viewersToRemove.remove(player.getUniqueId());
+                if (viewersToRemove != null) viewersToRemove.remove(player.getUniqueId());
                 this.addViewer(player);
             }
 
-            viewersToRemove.forEach(this.entity::removeViewer);
+            if (viewersToRemove != null) viewersToRemove.forEach(this.entity::removeViewer);
         }
     }
 
