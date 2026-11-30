@@ -85,6 +85,6 @@ public class InteractionPacketListener implements PacketListener {
     @Override
     public void onUserDisconnect(UserDisconnectEvent event) {
         UUID uuid = event.getUser().getUUID();
-        lastProcessedInteraction.remove(uuid);
+        if (uuid != null) lastProcessedInteraction.remove(uuid);
     }
 }
