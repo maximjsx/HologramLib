@@ -147,7 +147,7 @@ public class InteractionBox {
     // started on spawn, a box that is never spawned or removed would keep its task forever
     private void startRunnable() {
         if (task != null && !task.isCancelled()) return;
-        task = BukkitTasks.runTaskTimer(() -> updateAffectedPlayers(true), 20L, updateTaskPeriod);
+        task = BukkitTasks.runTaskTimerSpread(() -> updateAffectedPlayers(true), updateTaskPeriod);
     }
 
     private class InternalSetters implements Internal {

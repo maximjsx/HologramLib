@@ -173,7 +173,8 @@ public abstract class Hologram<T extends Hologram<T>> {
 
     private void startRunnable() {
         if (task != null && !task.isCancelled()) return;
-        task = BukkitTasks.runTaskTimer(this::onUpdateTick, 20L, updateTaskPeriod);
+        // spread out, thousands of holograms spawned in one tick would check their viewers in the same tick forever
+        task = BukkitTasks.runTaskTimerSpread(this::onUpdateTick, updateTaskPeriod);
     }
 
     protected void onUpdateTick() {
