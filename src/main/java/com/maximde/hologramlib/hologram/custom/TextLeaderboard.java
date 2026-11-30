@@ -616,7 +616,6 @@ public class TextLeaderboard implements HologramManager.Events {
      */
     private String row(int place, Entry entry, Player viewer) {
         String format = ownRowFormat != null && entry.uuid().equals(viewer.getUniqueId()) ? ownRowFormat : rowFormat;
-        assert format != null;
         String anchor = format.contains("{head}") ? "{head}" : "{name}";
         String marked = format.contains(COLUMN) ? format : format.replaceFirst(Pattern.quote(anchor), COLUMN + anchor);
         List<String> colors = placeColors;

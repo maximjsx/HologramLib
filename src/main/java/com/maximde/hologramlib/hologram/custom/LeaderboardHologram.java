@@ -27,8 +27,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @ApiStatus.Experimental
 public class LeaderboardHologram {
 
-    // Read by the Bedrock head filter on netty threads.
-    private static final Map<String, LeaderboardHologram> hologramIdToLeaderboard = Collections.synchronizedMap(new WeakHashMap<>());
+    // Read by the Bedrock head filter on netty threads. Only spawned leaderboards are in it, a weak map never let go
+    // of them because each leaderboard holds the id it is the value of.
+    private static final Map<String, LeaderboardHologram> hologramIdToLeaderboard = new ConcurrentHashMap<>();
 
     private final String baseId;
     private final TextHologram textHologram;
@@ -63,8 +64,6 @@ public class LeaderboardHologram {
 
         this.textHologram = new TextHologram(baseId + "_text", RenderMode.ALL);
         configureTextHologram();
-
-        hologramIdToLeaderboard.put(textHologram.getId(), this);
 
         if (options.leaderboardType() == LeaderboardType.TOP_PLAYER_HEAD) {
             // Plain head until the skin of the first place has loaded.
@@ -403,6 +402,7 @@ public class LeaderboardHologram {
      */
     public LeaderboardHologram spawn(Location location, boolean ignorePitchYaw) {
         this.baseLocation = location.clone();
+        hologramIdToLeaderboard.put(textHologram.getId(), this);
 
         textHologram.getInternalAccess().spawn(location, ignorePitchYaw);
 
@@ -569,13 +569,22 @@ public class LeaderboardHologram {
     }
 
     /**
+     * Drops the leaderboard from the lookup of the Bedrock head filter.
+     * {@link com.maximde.hologramlib.hologram.HologramManager#remove(LeaderboardHologram)} calls it.
+     */
+    @ApiStatus.Internal
+    public void forget() {
+        hologramIdToLeaderboard.remove(textHologram.getId(), this);
+    }
+
+    /**
      * Kills the leaderboard and all its entities.
      *
      * @deprecated Use HologramManager.remove() instead for proper cleanup
      */
     @Deprecated
     public void kill() {
-        hologramIdToLeaderboard.remove(textHologram.getId());
+        forget();
 
         if (firstPlaceHead != null && !firstPlaceHead.isDead()) {
             firstPlaceHead.getInternalAccess().kill();

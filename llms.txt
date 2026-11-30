@@ -75,7 +75,7 @@ manager.spawn(text, location);
 text.setMiniMessageText("<red>changed").updateText();
 ```
 
-Other: `setText(String)` (plain), `setText(Component)`, `setRawText(String)` (MiniMessage source; with PlaceholderAPI enabled it is parsed per viewer), `getRawText()`, `getText()` (MiniMessage), `getTextWithoutColor()`, `getTextAsComponent()`, `getRawTextFor(player)` (MiniMessage that player sees), `getWidth()`/`getHeight()` (approximate size in pixels), `replaceFontImages(String)` (ItemsAdder replacement).
+Other: `setText(String)` (plain), `setText(Component)`, `setRawText(String)` (MiniMessage source; with PlaceholderAPI enabled it is parsed per viewer), `getRawText()` (MiniMessage), `getText()` (plain text, no tags), `getTextWithoutColor()` (also without legacy § colors), `getTextAsComponent()`, `getRawTextFor(player)` (MiniMessage that player sees), `getWidth()`/`getHeight()` (rough size in whole blocks, rounded up), `replaceFontImages(String)` (ItemsAdder replacement).
 `<head:PlayerName>` in text shows a player head inline (1.21.9+ clients, no resource pack, hidden for Bedrock players).
 ItemsAdder font images like `:fire:` are replaced automatically when ItemsAdder is installed.
 

@@ -74,7 +74,8 @@ public abstract class HologramLib {
 
     /**
      * Saves the holograms put into {@link PersistentHolograms} to holograms.yml in your plugins folder and
-     * spawns them again on every start. Call it in onEnable() plugins that depend on the HologramLib plugin don't need to only if you shade this.
+     * spawns them again on every start. Only call it in onEnable() when you shade HologramLib, the HologramLib plugin
+     * already does it for plugins that depend on it.
      */
     public static Optional<PersistentHolograms> enablePersistence() {
         if (persistentHolograms != null) return Optional.of(persistentHolograms);

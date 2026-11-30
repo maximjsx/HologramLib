@@ -115,7 +115,8 @@ public class ParticleHologram {
         double maxDistanceSquared = viewDistance * viewDistance;
         task = BukkitTasks.runTaskTimer(() -> {
             World world = facing.getWorld();
-            assert world != null;
+            // a location made without a world, there is nobody to show it to
+            if (world == null) return;
             for (Player player : world.getPlayers()) {
                 if (player.getLocation().distanceSquared(facing) > maxDistanceSquared) continue;
                 User user = HologramLib.getPlayerManager().getUser(player);
