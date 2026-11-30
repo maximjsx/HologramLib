@@ -57,6 +57,8 @@ final class SpreadTimer {
 
         private final Runnable runnable;
         private volatile boolean cancelled;
+        private Wheel wheel;
+        private int slot;
 
         private Entry(Runnable runnable) {
             this.runnable = runnable;
@@ -64,7 +66,11 @@ final class SpreadTimer {
 
         @Override
         public void cancel() {
+            if (this.cancelled) return;
             this.cancelled = true;
+            synchronized (SpreadTimer.class) {
+                this.wheel.dirty[this.slot] = true;
+            }
         }
 
         @Override
@@ -76,17 +82,27 @@ final class SpreadTimer {
     private static final class Wheel {
 
         private final List<Entry>[] slots;
+        // slots holding a cancelled task, only those are cleaned, going through every task in every tick costs more
+        // than running them
+        private final boolean[] dirty;
         private int next;
+        private int used;
 
         @SuppressWarnings("unchecked")
         private Wheel(long period) {
             this.slots = new List[(int) period];
+            this.dirty = new boolean[(int) period];
         }
 
         private void add(Entry entry) {
-            int slot = next++ % slots.length;
+            int slot = next++;
             if (next == slots.length) next = 0;
-            if (slots[slot] == null) slots[slot] = new ArrayList<>();
+            if (slots[slot] == null) {
+                slots[slot] = new ArrayList<>();
+                used++;
+            }
+            entry.wheel = this;
+            entry.slot = slot;
             slots[slot].add(entry);
         }
 
@@ -98,18 +114,18 @@ final class SpreadTimer {
         private boolean collect(long tick, List<Entry> due) {
             int index = (int) (tick % slots.length);
             List<Entry> slot = slots[index];
-            if (slot != null) {
+            if (slot == null) return used == 0;
+            if (dirty[index]) {
+                dirty[index] = false;
                 slot.removeIf(Entry::isCancelled);
-                if (!slot.isEmpty()) {
-                    due.addAll(slot);
-                    return false;
+                if (slot.isEmpty()) {
+                    slots[index] = null;
+                    used--;
+                    return used == 0;
                 }
-                slots[index] = null;
             }
-            for (List<Entry> other : slots) {
-                if (other != null) return false;
-            }
-            return true;
+            due.addAll(slot);
+            return false;
         }
     }
 }
