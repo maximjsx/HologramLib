@@ -3,6 +3,7 @@ package com.maximde.hologramlib.hologram.custom;
 import com.github.retrooper.packetevents.protocol.particle.Particle;
 import com.github.retrooper.packetevents.protocol.particle.data.ParticleDustData;
 import com.github.retrooper.packetevents.protocol.particle.type.ParticleTypes;
+import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.util.Vector3f;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerParticle;
@@ -13,6 +14,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
@@ -112,9 +114,16 @@ public class ParticleHologram {
                 new Vector3f(0, 0, 0), 0, 1)).toList();
         double maxDistanceSquared = viewDistance * viewDistance;
         task = BukkitTasks.runTaskTimer(() -> {
-            for (Player player : facing.getWorld().getPlayers()) {
+            World world = facing.getWorld();
+            assert world != null;
+            for (Player player : world.getPlayers()) {
                 if (player.getLocation().distanceSquared(facing) > maxDistanceSquared) continue;
-                packets.forEach(packet -> HologramLib.getPlayerManager().sendPacket(player, packet));
+                User user = HologramLib.getPlayerManager().getUser(player);
+                if (user == null) continue;
+                // one flush for the whole picture instead of one per particle, and past the packet listeners, which
+                // have nothing to do with particles
+                packets.forEach(user::writePacketSilently);
+                user.flushPackets();
             }
         }, 1L, Math.max(1, refreshTicks));
         return this;

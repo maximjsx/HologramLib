@@ -2,6 +2,7 @@ package com.maximde.hologramlib;
 
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.PacketEventsAPI;
+import com.github.retrooper.packetevents.event.PacketListenerCommon;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.manager.player.PlayerManager;
 import com.maximde.hologramlib.bstats.Metrics;
@@ -30,6 +31,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.logging.Level;
 
@@ -50,6 +53,12 @@ public abstract class HologramLib {
 
     private static boolean initialized = false;
     private static boolean loading = false;
+
+    // false when the packetevents plugin's API is used, which is not HologramLib's to start or stop
+    private static boolean ownsPacketEvents = false;
+    private static final List<PacketListenerCommon> packetListeners = new ArrayList<>();
+    private static PassengerManager passengerManager;
+    private static BedrockPlayerHeadFilter bedrockPlayerHeadFilter;
 
 
     public static Optional<HologramManager> getManager() {
@@ -85,6 +94,10 @@ public abstract class HologramLib {
     public static void onLoad(JavaPlugin javaPlugin) {
         if (plugin != null) return;
         plugin = javaPlugin;
+        // The packetevents plugin has made one already. Building a second one replaces it for every other plugin and
+        // runs each packet through two pipelines.
+        if (PacketEvents.getAPI() != null) return;
+        ownsPacketEvents = true;
         Optional.ofNullable(SpigotPacketEventsBuilder.build(plugin))
                 .ifPresentOrElse(
                         PacketEvents::setAPI,
@@ -135,10 +148,10 @@ public abstract class HologramLib {
             BukkitTasks.setFoliaLib(foliaLib);
 
             hologramManager = new HologramManager();
-            PacketEvents.getAPI().getEventManager().registerListener(new InteractionPacketListener(hologramManager),
-                    PacketListenerPriority.LOW);
-            PacketEvents.getAPI().getEventManager().registerListener(new PerPlayerTextListener(hologramManager),
-                    PacketListenerPriority.NORMAL);
+            packetListeners.add(PacketEvents.getAPI().getEventManager().registerListener(
+                    new InteractionPacketListener(hologramManager), PacketListenerPriority.LOW));
+            packetListeners.add(PacketEvents.getAPI().getEventManager().registerListener(
+                    new PerPlayerTextListener(hologramManager), PacketListenerPriority.NORMAL));
 
             plugin.getServer().getPluginManager().registerEvents(new PlayerJoinListener(hologramManager), plugin);
             plugin.getServer().getPluginManager().registerEvents(new PlayerQuitListener(hologramManager), plugin);
@@ -149,7 +162,7 @@ public abstract class HologramLib {
                 new PlaceholderAPIHook(PacketEvents.getAPI());
             }
 
-            new BedrockPlayerHeadFilter(PacketEvents.getAPI());
+            bedrockPlayerHeadFilter = new BedrockPlayerHeadFilter(PacketEvents.getAPI());
 
             if (isPluginEnabled("HeadDatabase")) {
                 HeadDatabaseHook.init();
@@ -165,13 +178,29 @@ public abstract class HologramLib {
 
     public static void onDisable() {
         if (persistentHolograms != null) persistentHolograms.shutdown();
-        if (hologramManager == null) return;
-        try {
-            hologramManager.removeAll();
-            hologramManager.removeAllInteractionBoxes();
-        } catch (Exception e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to remove holograms on disable", e);
+        if (hologramManager != null) {
+            try {
+                hologramManager.removeAll();
+                hologramManager.removeAllInteractionBoxes();
+            } catch (Exception e) {
+                plugin.getLogger().log(Level.SEVERE, "Failed to remove holograms on disable", e);
+            }
         }
+        stopPacketEvents();
+    }
+
+    private static void stopPacketEvents() {
+        PacketEventsAPI<?> packetEventsAPI = PacketEvents.getAPI();
+        if (packetEventsAPI == null) return;
+        if (ownsPacketEvents) {
+            packetEventsAPI.terminate();
+            return;
+        }
+        // the packetevents plugin keeps running, so only HologramLib's own listeners go
+        packetListeners.forEach(packetEventsAPI.getEventManager()::unregisterListener);
+        packetListeners.clear();
+        if (passengerManager != null) passengerManager.unregister();
+        if (bedrockPlayerHeadFilter != null) bedrockPlayerHeadFilter.unregister();
     }
 
     private static boolean isPluginEnabled(String name) {
@@ -193,7 +222,7 @@ public abstract class HologramLib {
     private static void initializeManagers() {
         PacketEventsAPI<?> packetEventsAPI = PacketEvents.getAPI();
         playerManager = packetEventsAPI.getPlayerManager();
-        new PassengerManager(packetEventsAPI);
+        passengerManager = new PassengerManager(packetEventsAPI);
     }
 
     private static void initializeMetrics() {

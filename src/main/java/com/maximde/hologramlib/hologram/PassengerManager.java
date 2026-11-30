@@ -2,13 +2,13 @@ package com.maximde.hologramlib.hologram;
 
 import com.github.retrooper.packetevents.PacketEventsAPI;
 import com.github.retrooper.packetevents.event.PacketListener;
+import com.github.retrooper.packetevents.event.PacketListenerCommon;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnPlayer;
+import com.maximde.hologramlib.utils.PacketPeek;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
@@ -29,8 +29,19 @@ public class PassengerManager implements PacketListener {
     private static final Map<Integer, int[]> riders = new ConcurrentHashMap<>();
     private static final Map<Integer, Set<Integer>> attachments = new ConcurrentHashMap<>();
 
+    private final PacketEventsAPI<?> packetEventsAPI;
+    private final PacketListenerCommon registration;
+
     public PassengerManager(PacketEventsAPI<?> packetEventsAPI) {
-        packetEventsAPI.getEventManager().registerListener(this, PacketListenerPriority.NORMAL);
+        this.packetEventsAPI = packetEventsAPI;
+        this.registration = packetEventsAPI.getEventManager().registerListener(this, PacketListenerPriority.NORMAL);
+    }
+
+    /**
+     * Stops listening, for when HologramLib is disabled while PacketEvents keeps running.
+     */
+    public void unregister() {
+        packetEventsAPI.getEventManager().unregisterListener(registration);
     }
 
     @Override
@@ -38,10 +49,14 @@ public class PassengerManager implements PacketListener {
         if (!(event.getPacketType() instanceof PacketType.Play.Server type)) return;
         switch (type) {
             case SET_PASSENGERS -> complete(event);
-            case SPAWN_ENTITY -> remountAfterSend(event, new WrapperPlayServerSpawnEntity(event).getEntityId());
-            case SPAWN_PLAYER -> remountAfterSend(event, new WrapperPlayServerSpawnPlayer(event).getEntityId());
+            // every entity that comes into view passes here, so only the id is read
+            case SPAWN_ENTITY, SPAWN_PLAYER -> {
+                if (!attachments.isEmpty()) remountAfterSend(event, PacketPeek.firstVarInt(event));
+            }
             // The client replaces its own player on respawn, which throws off what rides it.
-            case RESPAWN -> remountAfterSend(event, event.getUser().getEntityId());
+            case RESPAWN -> {
+                if (!attachments.isEmpty()) remountAfterSend(event, event.getUser().getEntityId());
+            }
             default -> {}
         }
     }
@@ -68,15 +83,29 @@ public class PassengerManager implements PacketListener {
     }
 
     private static void complete(PacketSendEvent event) {
-        WrapperPlayServerSetPassengers packet = new WrapperPlayServerSetPassengers(event);
-        int vehicleId = packet.getEntityId();
+        int vehicleId = PacketPeek.firstVarInt(event);
         Set<Integer> attached = attachments.getOrDefault(vehicleId, Set.of());
+        // nothing to add and nobody changed the packet, so the riders are read without decoding it
+        if (attached.isEmpty() && event.getLastUsedWrapper() == null) {
+            remember(vehicleId, PacketPeek.varIntArrayAfterFirst(event));
+            return;
+        }
+        WrapperPlayServerSetPassengers packet = new WrapperPlayServerSetPassengers(event);
         // Whatever is not an attached hologram was put there by the server.
-        riders.put(vehicleId, Arrays.stream(packet.getPassengers()).filter(id -> !attached.contains(id)).toArray());
+        remember(vehicleId, Arrays.stream(packet.getPassengers()).filter(id -> !attached.contains(id)).toArray());
         int[] passengers = getPassengers(vehicleId);
         if (Arrays.equals(passengers, packet.getPassengers())) return;
         packet.setPassengers(passengers);
         event.markForReEncode(true);
+    }
+
+    // vehicles without riders are dropped, or the map grows with every entity that was ever ridden
+    private static void remember(int vehicleId, int[] serverRiders) {
+        if (serverRiders.length == 0) {
+            riders.remove(vehicleId);
+        } else {
+            riders.put(vehicleId, serverRiders);
+        }
     }
 
     private static void remountAfterSend(PacketSendEvent event, int vehicleId) {

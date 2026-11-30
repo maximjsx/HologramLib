@@ -257,6 +257,13 @@ public class TextLeaderboard implements HologramManager.Events {
     private volatile long revealStart;
     private final List<TaskHandle> tasks = new CopyOnWriteArrayList<>();
 
+    // A split board asks for the same rows once per line and viewer, and sorting and aligning them is the costly part.
+    private static final long ROWS_CACHE_NANOS = 50_000_000L;
+    private static final int MAX_CACHED_ROWS = 512;
+    private final Map<View, CachedRows> rowsCache = new ConcurrentHashMap<>();
+
+    private record CachedRows(long madeAt, List<String> rows) {}
+
     public TextLeaderboard(String id) {
         this.id = id;
         this.board = new TextHologram(id)
@@ -325,6 +332,7 @@ public class TextLeaderboard implements HologramManager.Events {
      * Shows changed entries, title or footer right away instead of at the next update period.
      */
     public void refresh() {
+        rowsCache.clear();
         board.refreshTexts();
         lineHolograms.forEach(TextHologram::refreshTexts);
         toggleHolograms.forEach(TextHologram::refreshTexts);
@@ -390,6 +398,7 @@ public class TextLeaderboard implements HologramManager.Events {
         }
         lineCycles = null;
         lineHolograms = List.of();
+        rowsCache.clear();
         return removed;
     }
 
@@ -512,6 +521,7 @@ public class TextLeaderboard implements HologramManager.Events {
     @Override
     public void onQuit(Player player) {
         states.remove(player.getUniqueId());
+        rowsCache.keySet().removeIf(view -> view.viewer().equals(player));
     }
 
     /**
@@ -544,7 +554,18 @@ public class TextLeaderboard implements HologramManager.Events {
         return line <= Math.min(rows.size(), revealedRows()) ? rows.get(line - 1) : "";
     }
 
+    // kept for about a tick, long enough for every line of one refresh
     private List<String> rows(View view) {
+        long now = System.nanoTime();
+        CachedRows cached = rowsCache.get(view);
+        if (cached != null && now - cached.madeAt() < ROWS_CACHE_NANOS) return cached.rows();
+        if (rowsCache.size() >= MAX_CACHED_ROWS) rowsCache.clear();
+        List<String> rows = buildRows(view);
+        rowsCache.put(view, new CachedRows(now, rows));
+        return rows;
+    }
+
+    private List<String> buildRows(View view) {
         List<Entry> sorted = new ArrayList<>(entries.apply(view));
         Comparator<Entry> byScore = Comparator.comparingDouble(entry -> entry.score().doubleValue());
         sorted.sort(ascending ? byScore : byScore.reversed());
@@ -595,6 +616,7 @@ public class TextLeaderboard implements HologramManager.Events {
      */
     private String row(int place, Entry entry, Player viewer) {
         String format = ownRowFormat != null && entry.uuid().equals(viewer.getUniqueId()) ? ownRowFormat : rowFormat;
+        assert format != null;
         String anchor = format.contains("{head}") ? "{head}" : "{name}";
         String marked = format.contains(COLUMN) ? format : format.replaceFirst(Pattern.quote(anchor), COLUMN + anchor);
         List<String> colors = placeColors;

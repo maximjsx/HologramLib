@@ -108,7 +108,9 @@ public class ProgressBar {
         AtomicReference<TaskHandle> task = new AtomicReference<>();
         task.set(BukkitTasks.runTaskTimer(() -> {
             int now = Math.min(ticks, tick.incrementAndGet());
-            text.setMiniMessageText(label(from + (to - from) * now / ticks)).update();
+            String shown = label(from + (to - from) * now / ticks);
+            // only the text changes, and only on the ticks where the rounded numbers do
+            if (!shown.equals(text.getRawText())) text.setMiniMessageText(shown).updateText();
             if (now == ticks) Optional.ofNullable(task.get()).ifPresent(TaskHandle::cancel);
         }, 1L, 1L));
         counting = task.get();

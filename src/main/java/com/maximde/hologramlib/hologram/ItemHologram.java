@@ -8,6 +8,7 @@ import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.item.type.ItemTypes;
 import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.maximde.hologramlib.hook.HeadDatabaseHook;
+import com.maximde.hologramlib.utils.BukkitTasks;
 import com.maximde.hologramlib.utils.PlayerUtils;
 import lombok.Getter;
 import lombok.Setter;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 
@@ -80,6 +82,9 @@ public class ItemHologram extends Hologram<ItemHologram> {
     /**
      * Sets the item to a player head using the given UUID.
      * The head will automatically glow and be scaled to fit a hologram display.
+     * <p>
+     * The first time a skin is needed it is looked up from Mojang, which holds up the calling thread. On the main
+     * thread use {@link #setPlayerHeadAsync(UUID)}.
      * @param uuid The UUID of the player whose skin to use.
      * @return this (for chaining)
      */
@@ -103,6 +108,16 @@ public class ItemHologram extends Hologram<ItemHologram> {
             Bukkit.getLogger().log(Level.WARNING, "Failed to set player head in ItemHologram", exception);
             return this;
         }
+    }
+
+    /**
+     * Like {@link #setPlayerHead(UUID)} with the skin looked up off the calling thread. The item is set when the
+     * future completes, {@link #update()} shows it.
+     */
+    public CompletableFuture<ItemHologram> setPlayerHeadAsync(UUID uuid) {
+        CompletableFuture<ItemHologram> future = new CompletableFuture<>();
+        BukkitTasks.runTaskAsync(() -> future.complete(setPlayerHead(uuid)));
+        return future;
     }
 
     /**
