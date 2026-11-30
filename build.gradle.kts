@@ -1,5 +1,5 @@
 group = "com.github.max1mde"
-version = "2.0.1"
+version = "2.0.2"
 
 plugins {
     kotlin("jvm") version "2.0.21"
