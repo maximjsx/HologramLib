@@ -46,6 +46,8 @@ public class HologramMenu implements HologramManager.Events {
     private final Map<UUID, Integer> hovered = new ConcurrentHashMap<>();
     private volatile List<TextHologram> holograms = List.of();
     private @Nullable TaskHandle hoverTask;
+    // measured once on spawn, the hover task asks for them every time it runs
+    private volatile float[] buttonWidths = new float[0];
     private @Nullable Location location;
 
     /**
@@ -99,6 +101,11 @@ public class HologramMenu implements HologramManager.Events {
         Location facing = location.clone();
         facing.setPitch(0);
         this.location = facing;
+        float[] widths = new float[buttons.size()];
+        for (int index = 0; index < widths.length; index++) {
+            widths[index] = measureButton(index);
+        }
+        buttonWidths = widths;
         List<TextHologram> created = new ArrayList<>();
         for (int index = 0; index < buttons.size(); index++) {
             TextHologram button = createButton(manager, index);
@@ -171,13 +178,16 @@ public class HologramMenu implements HologramManager.Events {
     }
 
     private void setHovered(Player player, int index) {
-        Integer before = hovered.put(player.getUniqueId(), index);
+        // only players looking at a button are kept, not everyone in the world
+        Integer before = index == NOT_LOOKING
+                ? hovered.remove(player.getUniqueId())
+                : hovered.put(player.getUniqueId(), index);
         int previous = before == null ? NOT_LOOKING : before;
         if (previous == index) return;
         List<TextHologram> shown = holograms;
-        if (previous != NOT_LOOKING && previous < shown.size()) shown.get(previous).refreshTexts();
+        if (previous != NOT_LOOKING && previous < shown.size()) shown.get(previous).refreshTexts(player);
         if (index == NOT_LOOKING || index >= shown.size()) return;
-        shown.get(index).refreshTexts();
+        shown.get(index).refreshTexts(player);
         String sound = hoverSound;
         if (sound != null) player.playSound(player.getLocation(), sound, 0.4f, 1.6f);
     }
@@ -210,6 +220,11 @@ public class HologramMenu implements HologramManager.Events {
     }
 
     private float buttonWidth(int index) {
+        float[] widths = buttonWidths;
+        return index < widths.length ? widths[index] : measureButton(index);
+    }
+
+    private float measureButton(int index) {
         return FontWidth.of(hoverFormat.replace("{label}", buttons.get(index).label())) * scale / FontWidth.PIXELS_PER_BLOCK;
     }
 }

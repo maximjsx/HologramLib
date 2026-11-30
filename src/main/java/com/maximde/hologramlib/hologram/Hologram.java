@@ -6,6 +6,7 @@ import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
 import com.maximde.hologramlib.HologramLib;
 import com.maximde.hologramlib.utils.BukkitTasks;
+import com.maximde.hologramlib.utils.PlayerPositions;
 import com.maximde.hologramlib.utils.TaskHandle;
 import com.maximde.hologramlib.utils.Vector3F;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
@@ -137,6 +138,9 @@ public abstract class Hologram<T extends Hologram<T>> {
 
     protected @Nullable Integer attachedEntityId;
 
+    // looked up once on attach, the viewer task would search every online player on each run otherwise
+    private @Nullable Player attachedPlayer;
+
     @Getter
     protected boolean interactive;
 
@@ -165,16 +169,15 @@ public abstract class Hologram<T extends Hologram<T>> {
         this.entityID = entity.getEntityId();
         this.renderMode = renderMode;
         this.internalAccess = new InternalSetters();
-        startRunnable();
     }
 
     private void startRunnable() {
-        if (task != null) return;
+        if (task != null && !task.isCancelled()) return;
         task = BukkitTasks.runTaskTimer(this::onUpdateTick, 20L, updateTaskPeriod);
     }
 
     protected void onUpdateTick() {
-        updateAffectedPlayers();
+        updateAffectedPlayers(true);
     }
 
 
@@ -206,7 +209,7 @@ public abstract class Hologram<T extends Hologram<T>> {
      * Should be called after making any changes to the hologram object.
      */
     public T update() {
-        this.updateAffectedPlayers();
+        this.updateAffectedPlayers(false);
         sendChanges(this::applyMeta);
         return self();
     }
@@ -270,13 +273,13 @@ public abstract class Hologram<T extends Hologram<T>> {
         if (this.renderMode == newRenderMode) return self();
         BukkitTasks.runTask(() -> {
             if (this.renderMode == RenderMode.NOT_ATTACHED_PLAYER && attachedEntityId != null) {
-                Player attachedPlayer = getPlayerByEntityId(attachedEntityId);
+                Player attachedPlayer = attachedPlayer();
                 if (attachedPlayer != null) {
                     addViewer(attachedPlayer);
                 }
             }
             this.renderMode = newRenderMode;
-            updateAffectedPlayers();
+            updateAffectedPlayers(false);
         });
         return self();
     }
@@ -298,7 +301,7 @@ public abstract class Hologram<T extends Hologram<T>> {
     @Deprecated
     public void kill() {
         this.entity.remove();
-        this.task.cancel();
+        if (this.task != null) this.task.cancel();
         this.dead = true;
         if (attachedEntityId != null) PassengerManager.detach(attachedEntityId, this.entityID);
         if (this.interactionBox != null) this.interactionBox.kill();
@@ -328,14 +331,17 @@ public abstract class Hologram<T extends Hologram<T>> {
      * For ALL mode, adds all online players.
      * For VIEWER_LIST mode, only uses manually added viewers.
      * Removes viewers who are too far away or in different worlds.
+     *
+     * @param sharedPositions whether the player positions every hologram shares in a tick are close enough, as they
+     *                        are for the viewer task. They can be a tick old.
      */
-    private void updateAffectedPlayers() {
+    private void updateAffectedPlayers(boolean sharedPositions) {
         if(this.dead) return;
 
         if(renderMode == RenderMode.VIEWER_LIST) {
             if (attachedEntityId != null) {
-                Player attachedPlayer = getPlayerByEntityId(attachedEntityId);
-                if (attachedPlayer != null && attachedPlayer.isOnline()) {
+                Player attachedPlayer = attachedPlayer();
+                if (attachedPlayer != null) {
                     Location playerLocation = attachedPlayer.getLocation();
                     if (playerLocation.getWorld() != null) {
                         this.teleport(playerLocation);
@@ -363,33 +369,21 @@ public abstract class Hologram<T extends Hologram<T>> {
         World world = this.location.getWorld();
 
         if (world != null &&  (this.renderMode == RenderMode.ALL || this.renderMode == RenderMode.NEARBY || this.renderMode == RenderMode.NOT_ATTACHED_PLAYER)) {
-            List<Player> viewersToKeep = List.copyOf(world.getPlayers());
-            viewersToKeep = viewersToKeep.stream()
-                    .filter(Objects::nonNull)
-                    .filter(player ->
-                            player.isOnline() &&
-                                    !this.blacklistedViewers.contains(player) &&
-                                    this.viewCondition.test(player) &&
-                                    Objects.equals(player.getLocation().getWorld(), world) &&
-                                    player.getLocation().distanceSquared(this.location) <= this.maxPlayerRenderDistanceSquared
-                    )
-                    .toList();
+            PlayerPositions.Snapshot inWorld = sharedPositions ? PlayerPositions.of(world) : PlayerPositions.take(world);
+            Player hiddenFrom = this.renderMode == RenderMode.NOT_ATTACHED_PLAYER ? attachedPlayer() : null;
+            Set<UUID> viewersToRemove = new HashSet<>(this.entity.getViewers());
 
-            if (this.renderMode == RenderMode.NOT_ATTACHED_PLAYER && attachedEntityId != null) {
-                Player attachedPlayer = getPlayerByEntityId(attachedEntityId);
-                if (attachedPlayer != null) {
-                    viewersToKeep = viewersToKeep.stream()
-                            .filter(player -> !player.equals(attachedPlayer))
-                            .toList();
-                }
+            for (int index = 0; index < inWorld.size(); index++) {
+                // the distance comes first, it is the cheapest check and sorts out most players
+                if (inWorld.distanceSquared(index, this.location) > this.maxPlayerRenderDistanceSquared) continue;
+                Player player = inWorld.players()[index];
+                if (!player.isOnline() || player.equals(hiddenFrom)) continue;
+                if (this.blacklistedViewers.contains(player) || !this.viewCondition.test(player)) continue;
+                viewersToRemove.remove(player.getUniqueId());
+                this.addViewer(player);
             }
 
-            Set<UUID> viewersToRemove = new HashSet<>(this.entity.getViewers());
-            viewersToKeep.forEach(player -> viewersToRemove.remove(player.getUniqueId()));
-
             viewersToRemove.forEach(this.entity::removeViewer);
-            this.addAllViewers(viewersToKeep);
-
         }
     }
 
@@ -408,6 +402,7 @@ public abstract class Hologram<T extends Hologram<T>> {
         }
         this.entity.spawn(SpigotConversionUtil.fromBukkitLocation(this.location));
         this.dead = false;
+        startRunnable();
         if (this.interactionBox != null) this.interactionBox.teleport(location);
     }
 
@@ -438,6 +433,14 @@ public abstract class Hologram<T extends Hologram<T>> {
     }
 
     /**
+     * The player this hologram is attached to, null when it is attached to another entity, to none or the player left.
+     */
+    private @Nullable Player attachedPlayer() {
+        Player player = this.attachedPlayer;
+        return player != null && player.isOnline() ? player : null;
+    }
+
+    /**
      * Attaches this hologram to another entity, making it ride the target entity.
      * <b>Warning:</b> Keep in mind that the hologram's location is not automatically
      * updated when it is attached to another entity, so if the entity moves too far
@@ -450,10 +453,11 @@ public abstract class Hologram<T extends Hologram<T>> {
     public void attach(int entityId) {
         if (attachedEntityId != null) PassengerManager.detach(attachedEntityId, this.entityID);
         attachedEntityId = entityId;
+        attachedPlayer = getPlayerByEntityId(entityId);
         PassengerManager.attach(entityId, this.entityID);
 
         if (renderMode == RenderMode.NOT_ATTACHED_PLAYER) {
-            Player attachedPlayer = getPlayerByEntityId(entityId);
+            Player attachedPlayer = attachedPlayer();
             if (attachedPlayer != null) {
                 removeViewer(attachedPlayer);
             }
@@ -469,7 +473,7 @@ public abstract class Hologram<T extends Hologram<T>> {
     public void detach() {
         if (attachedEntityId != null) {
             if (renderMode == RenderMode.NOT_ATTACHED_PLAYER) {
-                Player previouslyAttachedPlayer = getPlayerByEntityId(attachedEntityId);
+                Player previouslyAttachedPlayer = attachedPlayer();
                 if (previouslyAttachedPlayer != null) {
                     addViewer(previouslyAttachedPlayer);
                 }
@@ -479,6 +483,7 @@ public abstract class Hologram<T extends Hologram<T>> {
             WrapperPlayServerSetPassengers detachPacket = new WrapperPlayServerSetPassengers(attachedEntityId, removeElement(PassengerManager.getPassengers(attachedEntityId), this.entityID));
             BukkitTasks.runTaskAsync(() -> this.entity.sendPacketsToViewers(detachPacket));
             attachedEntityId = null;
+            attachedPlayer = null;
         }
     }
 
@@ -669,6 +674,7 @@ public abstract class Hologram<T extends Hologram<T>> {
                 .setWidth(this.getWidth())
                 .setResponsive(true)
                 .setViewCondition(this.viewCondition);
+        this.interactionBox.owner = this;
         return self();
     }
 

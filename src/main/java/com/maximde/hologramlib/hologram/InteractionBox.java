@@ -7,6 +7,7 @@ import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
 import com.maximde.hologramlib.HologramLib;
 import com.maximde.hologramlib.utils.BukkitTasks;
+import com.maximde.hologramlib.utils.PlayerPositions;
 import com.maximde.hologramlib.utils.TaskHandle;
 import com.maximde.hologramlib.utils.Vector3F;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
@@ -87,6 +88,12 @@ public class InteractionBox {
 
     protected @Nullable Integer attachedEntityId;
 
+    // looked up once on attach, the viewer task would search every online player on each run otherwise
+    private @Nullable Player attachedPlayer;
+
+    // the hologram whose onInteract made this box, so a click finds it without a search
+    @Nullable Hologram<?> owner;
+
     /**
      * Players which will not be automatically added as viewers no matter which render mode
      */
@@ -135,12 +142,12 @@ public class InteractionBox {
         this.entityID = entity.getEntityId();
         this.renderMode = renderMode;
         this.internalAccess = new InternalSetters();
-        startRunnable();
     }
 
+    // started on spawn, a box that is never spawned or removed would keep its task forever
     private void startRunnable() {
-        if (task != null) return;
-        task = BukkitTasks.runTaskTimer(this::updateAffectedPlayers, 20L, updateTaskPeriod);
+        if (task != null && !task.isCancelled()) return;
+        task = BukkitTasks.runTaskTimer(() -> updateAffectedPlayers(true), 20L, updateTaskPeriod);
     }
 
     private class InternalSetters implements Internal {
@@ -189,7 +196,7 @@ public class InteractionBox {
      * Should be called after making any changes to the interaction object.
      */
     public InteractionBox update() {
-        this.updateAffectedPlayers();
+        this.updateAffectedPlayers(false);
         // With notifications on, EntityLib resends every entry for each single setter.
         EntityMeta meta = this.entity.getEntityMeta();
         meta.setNotifyAboutChanges(false);
@@ -214,7 +221,7 @@ public class InteractionBox {
     @Deprecated
     public void kill() {
         this.entity.remove();
-        this.task.cancel();
+        if (this.task != null) this.task.cancel();
         this.dead = true;
         if (attachedEntityId != null) PassengerManager.detach(attachedEntityId, this.entityID);
     }
@@ -238,14 +245,17 @@ public class InteractionBox {
      * For ALL mode, adds all online players.
      * For VIEWER_LIST mode, only uses manually added viewers.
      * Removes viewers who are too far away or in different worlds.
+     *
+     * @param sharedPositions whether the player positions every hologram shares in a tick are close enough, as they
+     *                        are for the viewer task. They can be a tick old.
      */
-    private void updateAffectedPlayers() {
+    private void updateAffectedPlayers(boolean sharedPositions) {
         if(this.dead) return;
 
         if(renderMode == RenderMode.VIEWER_LIST) {
             if (attachedEntityId != null) {
-                Player attachedPlayer = getPlayerByEntityId(attachedEntityId);
-                if (attachedPlayer != null && attachedPlayer.isOnline()) {
+                Player attachedPlayer = attachedPlayer();
+                if (attachedPlayer != null) {
                     Location playerLocation = attachedPlayer.getLocation();
                     if (playerLocation.getWorld() != null) {
                         this.teleport(playerLocation);
@@ -273,31 +283,21 @@ public class InteractionBox {
         World world = this.location.getWorld();
 
         if (world != null && (this.renderMode == RenderMode.ALL || this.renderMode == RenderMode.NEARBY || this.renderMode == RenderMode.NOT_ATTACHED_PLAYER)) {
-            List<Player> viewersToKeep = new ArrayList<>(world.getPlayers()).stream()
-                    .filter(Objects::nonNull)
-                    .filter(player ->
-                            player.isOnline() &&
-                                    !this.blacklistedViewers.contains(player) &&
-                                    this.viewCondition.test(player) &&
-                                    Objects.equals(player.getLocation().getWorld(), world) &&
-                                    player.getLocation().distanceSquared(this.location) <= this.maxPlayerRenderDistanceSquared
-                    )
-                    .toList();
+            PlayerPositions.Snapshot inWorld = sharedPositions ? PlayerPositions.of(world) : PlayerPositions.take(world);
+            Player hiddenFrom = this.renderMode == RenderMode.NOT_ATTACHED_PLAYER ? attachedPlayer() : null;
+            Set<UUID> viewersToRemove = new HashSet<>(this.entity.getViewers());
 
-            if (this.renderMode == RenderMode.NOT_ATTACHED_PLAYER && attachedEntityId != null) {
-                Player attachedPlayer = getPlayerByEntityId(attachedEntityId);
-                if (attachedPlayer != null) {
-                    viewersToKeep = viewersToKeep.stream()
-                            .filter(player -> !player.equals(attachedPlayer))
-                            .toList();
-                }
+            for (int index = 0; index < inWorld.size(); index++) {
+                // the distance comes first, it is the cheapest check and sorts out most players
+                if (inWorld.distanceSquared(index, this.location) > this.maxPlayerRenderDistanceSquared) continue;
+                Player player = inWorld.players()[index];
+                if (!player.isOnline() || player.equals(hiddenFrom)) continue;
+                if (this.blacklistedViewers.contains(player) || !this.viewCondition.test(player)) continue;
+                viewersToRemove.remove(player.getUniqueId());
+                this.addViewer(player);
             }
 
-            Set<UUID> viewersToRemove = new HashSet<>(this.entity.getViewers());
-            viewersToKeep.forEach(player -> viewersToRemove.remove(player.getUniqueId()));
-
             viewersToRemove.forEach(this.entity::removeViewer);
-            this.addAllViewers(viewersToKeep);
         }
     }
 
@@ -316,6 +316,7 @@ public class InteractionBox {
         }
         this.entity.spawn(SpigotConversionUtil.fromBukkitLocation(this.location));
         this.dead = false;
+        startRunnable();
     }
 
     private void spawn(Location location) {
@@ -345,6 +346,15 @@ public class InteractionBox {
     }
 
     /**
+     * The player this interaction is attached to, null when it is attached to another entity, to none or the player
+     * left.
+     */
+    private @Nullable Player attachedPlayer() {
+        Player player = this.attachedPlayer;
+        return player != null && player.isOnline() ? player : null;
+    }
+
+    /**
      * Attaches this interaction to another entity, making it ride the target entity.
      * <b>Warning:</b> Keep in mind that the interaction's location is not automatically
      * updated when it is attached to another entity, so if the entity moves too far
@@ -358,10 +368,11 @@ public class InteractionBox {
     public void attach(int entityId) {
         if (attachedEntityId != null) PassengerManager.detach(attachedEntityId, this.entityID);
         attachedEntityId = entityId;
+        attachedPlayer = getPlayerByEntityId(entityId);
         PassengerManager.attach(entityId, this.entityID);
 
         if (renderMode == RenderMode.NOT_ATTACHED_PLAYER) {
-            Player attachedPlayer = getPlayerByEntityId(entityId);
+            Player attachedPlayer = attachedPlayer();
             if (attachedPlayer != null) {
                 removeViewer(attachedPlayer);
             }
@@ -378,7 +389,7 @@ public class InteractionBox {
     public void detach() {
         if (attachedEntityId != null) {
             if (renderMode == RenderMode.NOT_ATTACHED_PLAYER) {
-                Player previouslyAttachedPlayer = getPlayerByEntityId(attachedEntityId);
+                Player previouslyAttachedPlayer = attachedPlayer();
                 if (previouslyAttachedPlayer != null) {
                     addViewer(previouslyAttachedPlayer);
                 }
@@ -388,6 +399,7 @@ public class InteractionBox {
             WrapperPlayServerSetPassengers detachPacket = new WrapperPlayServerSetPassengers(attachedEntityId, removeElement(PassengerManager.getPassengers(attachedEntityId), this.entityID));
             BukkitTasks.runTaskAsync(() -> this.entity.sendPacketsToViewers(detachPacket));
             attachedEntityId = null;
+            attachedPlayer = null;
         }
     }
 

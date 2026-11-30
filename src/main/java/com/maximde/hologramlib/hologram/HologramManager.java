@@ -5,17 +5,19 @@ import com.maximde.hologramlib.hologram.custom.PagedLeaderboard;
 import com.maximde.hologramlib.hologram.custom.TextLeaderboard;
 import com.maximde.hologramlib.hologram.custom.SwitchableLeaderboard;
 import com.maximde.hologramlib.utils.BukkitTasks;
+import com.maximde.hologramlib.utils.MiniMessage;
 import com.maximde.hologramlib.utils.TaskHandle;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 
@@ -68,9 +70,10 @@ public class HologramManager {
      * The hologram whose {@link Hologram#onInteract} created {@code interactionBox}, empty for a box spawned on its own.
      */
     public Optional<Hologram<?>> getHologramOf(InteractionBox interactionBox) {
-        return hologramsMap.values().stream()
-                .filter(hologram -> hologram.getInteractionBox() == interactionBox)
-                .findFirst();
+        if (interactionBox == null) return Optional.empty();
+        Hologram<?> owner = interactionBox.owner;
+        if (owner == null || owner.getInteractionBox() != interactionBox) return Optional.empty();
+        return hologramsMap.get(owner.getId()) == owner ? Optional.of(owner) : Optional.empty();
     }
 
     public List<InteractionBox> getInteractionBoxes() {
@@ -375,14 +378,20 @@ public class HologramManager {
      */
     public void applyMotion(Hologram<?> hologram, MotionAnimation motion) {
         cancelMotion(hologram);
-        MotionAnimation.Playback playback = new MotionAnimation.Playback(hologram, motion);
-        AtomicReference<TaskHandle> task = new AtomicReference<>();
-        task.set(BukkitTasks.runTaskTimer(() -> {
-            if (playback.tick()) return;
-            hologramMotions.remove(hologram);
-            Optional.ofNullable(task.get()).ifPresent(TaskHandle::cancel);
-        }, 1L, 1L));
-        hologramMotions.put(hologram, new RunningMotion(playback, task.get()));
+        RunningMotion running = new RunningMotion(new MotionAnimation.Playback(hologram, motion), new AtomicBoolean());
+        hologramMotions.put(hologram, running);
+        BukkitTasks.runTaskLater(() -> stepMotion(hologram, running), 1L);
+    }
+
+    // one task per keyframe instead of one per tick, the client does everything in between
+    private void stepMotion(Hologram<?> hologram, RunningMotion running) {
+        if (running.stopped().get()) return;
+        int ticksToNext = running.playback().next();
+        if (ticksToNext < 0) {
+            hologramMotions.remove(hologram, running);
+            return;
+        }
+        BukkitTasks.runTaskLater(() -> stepMotion(hologram, running), ticksToNext);
     }
 
     /**
@@ -398,11 +407,11 @@ public class HologramManager {
 
     private RunningMotion stopMotion(Hologram<?> hologram) {
         RunningMotion running = hologramMotions.remove(hologram);
-        if (running != null) running.task().cancel();
+        if (running != null) running.stopped().set(true);
         return running;
     }
 
-    private record RunningMotion(MotionAnimation.Playback playback, TaskHandle task) {}
+    private record RunningMotion(MotionAnimation.Playback playback, AtomicBoolean stopped) {}
 
     public void applyAnimation(TextHologram hologram, TextAnimation textAnimation) {
         cancelAnimation(hologram);
@@ -415,10 +424,16 @@ public class HologramManager {
 
     private TaskHandle animateHologram(TextHologram hologram, TextAnimation textAnimation) {
         AtomicInteger frame = new AtomicInteger();
+        // an animation plays the same frames over and over, so each one is parsed only the first time it comes up
+        Map<String, Component> parsed = new HashMap<>();
         return BukkitTasks.runTaskTimer(() -> {
             List<String> frames = textAnimation.getTextFrames();
             if (frames.isEmpty()) return;
-            hologram.setMiniMessageText(frames.get(Math.floorMod(frame.getAndIncrement(), frames.size())));
+            // frames were replaced while playing, the old ones must not pile up
+            if (parsed.size() > frames.size()) parsed.clear();
+            String text = frames.get(Math.floorMod(frame.getAndIncrement(), frames.size()));
+            hologram.setParsedText(text, parsed.computeIfAbsent(text,
+                    raw -> MiniMessage.get(hologram.replaceFontImages(raw))));
             hologram.updateText();
         }, Math.max(1, textAnimation.getDelay()), Math.max(1, textAnimation.getSpeed()));
     }

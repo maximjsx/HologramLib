@@ -1,4 +1,4 @@
-# HologramLib 2.0.1
+# HologramLib 2.0.2
 
 > Packet-based hologram library and plugin for Paper, Purpur and Folia, Minecraft 1.19.4 to 26.3 (Folia from 1.20.1). Spigot is not supported. Requires PacketEvents 2.14.0+.
 > This file is a compact reference of the whole public API for AI assistants and tools. Full docs: https://github.com/maximjsx/HologramLib/wiki
@@ -20,10 +20,10 @@ Rules an assistant should follow when writing code with HologramLib:
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { compileOnly("com.github.maximjsx:HologramLib:2.0.1") }
+dependencies { compileOnly("com.github.maximjsx:HologramLib:2.0.2") }
 ```
 
-Maven: groupId `com.github.maximjsx`, artifactId `HologramLib`, version `2.0.1`, scope `provided`, repository `https://jitpack.io`.
+Maven: groupId `com.github.maximjsx`, artifactId `HologramLib`, version `2.0.2`, scope `provided`, repository `https://jitpack.io`.
 Add PacketEvents as `compileOnly` too when using its types (ItemStack, ItemTypes, WrappedBlockState).
 
 If shaded anyway: call `HologramLib.onLoad(this)` in onLoad(), never use Shadow `minimize()`, and call `HologramLib.enablePersistence()` in onEnable() for saved holograms.
@@ -85,6 +85,7 @@ text.setTextProvider(viewer -> "<gold>Coins: " + coins(viewer)); // runs per vie
 text.setPlaceholderApiEnabled(true);  // fills PlaceholderAPI placeholders per viewer (text and provider result)
 text.setPlaceholderRefresh(true);     // re-evaluate every update period, default true; only changed texts are sent
 text.refreshTexts();                  // re-evaluate now
+text.refreshTexts(player);            // re-evaluate for one viewer only
 text.getTextForPlayer(player);        // Component that player sees
 text.hasPerPlayerText();
 ```
@@ -99,6 +100,7 @@ ItemHologram item = new ItemHologram("id")
         .setGlowing(true)
         .setGlowColor(java.awt.Color.CYAN);
 item.setPlayerHead(uuid);          // looks up the skin from Mojang the first time (blocking), then cached
+item.setPlayerHeadAsync(uuid);     // same off the calling thread, CompletableFuture<ItemHologram>; update() when it completes
 item.setBase64Head(base64);
 item.setUrlHead(textureUrl);
 item.setHeadDatabaseHead("12345"); // needs HeadDatabase plugin
@@ -136,7 +138,7 @@ hologram.setIsInvisible(true);                  // hides the F3+B hitbox line, d
 hologram.setTransformationMatrix(matrix4f);     // JOML Matrix4f, sets translation, scale and rotations
 hologram.showTransformation(transformation, interpolationTicks); // experimental, sends a transform to viewers without changing the hologram's own
 ```
-Read-only: `getId()`, `getLocation()`, `isDead()` (not spawned or removed), `getEntityID()`, `getEntityType()`, `getRenderMode()`, `getTranslation()`/`getScale()` (Vector3F), `getRotation()` (Vector2f yaw/pitch), `getTransformation()` (the hologram's own transform, without motions), `getPassengers()`, `getViewCondition()`, `getInteractionBox()`, `isInteractive()`, `getTask()`.
+Read-only: `getId()`, `getLocation()`, `isDead()` (not spawned or removed), `getEntityID()`, `getEntityType()`, `getRenderMode()`, `getTranslation()`/`getScale()` (Vector3F), `getRotation()` (Vector2f yaw/pitch), `getTransformation()` (the hologram's own transform, without motions), `getPassengers()`, `getViewCondition()`, `getInteractionBox()`, `isInteractive()`, `getTask()` (null until spawned).
 Deprecated: `kill()` (use `manager.remove`), `get/setInterpolationDurationRotation` (use `setTeleportDuration`).
 
 ## RenderMode

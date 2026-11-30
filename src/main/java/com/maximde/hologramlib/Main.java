@@ -1,7 +1,5 @@
 package com.maximde.hologramlib;
 
-import com.github.retrooper.packetevents.PacketEvents;
-import com.github.retrooper.packetevents.PacketEventsAPI;
 import com.maximde.hologramlib.command.HologramCommand;
 import com.maximde.hologramlib.command.HologramDemo;
 import com.maximde.hologramlib.command.Messages;
@@ -17,7 +15,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 import java.util.logging.Level;
 
 public class Main extends JavaPlugin {
@@ -37,7 +34,6 @@ public class Main extends JavaPlugin {
     @Override
     public void onDisable() {
         HologramLib.onDisable();
-        Optional.of(PacketEvents.getAPI()).ifPresent(PacketEventsAPI::terminate);
     }
 
     private void enableCommand(HologramManager manager, PersistentHolograms persistentHolograms) {

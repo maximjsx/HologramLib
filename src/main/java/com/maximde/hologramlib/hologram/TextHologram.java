@@ -17,6 +17,7 @@ import net.kyori.adventure.text.flattener.ComponentFlattener;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
+import org.jetbrains.annotations.ApiStatus;
 import org.joml.Vector3f;
 
 import org.jspecify.annotations.Nullable;
@@ -85,6 +86,32 @@ public class TextHologram extends Hologram<TextHologram> {
     private volatile @Nullable Function<Player, String> textProvider;
 
     private final Map<UUID, String> sentTexts = new ConcurrentHashMap<>();
+
+    private static final long PENDING_TEXT_NANOS = 1_000_000_000L;
+
+    private record PendingText(String text, long offeredAt) {}
+
+    private final Map<UUID, PendingText> pendingTexts = new ConcurrentHashMap<>();
+
+    /**
+     * Hands the text a refresh has worked out for {@code viewer} to the packet listener, so it is not worked out a
+     * second time when its packet goes out.
+     */
+    @ApiStatus.Internal
+    public void offerPendingText(UUID viewer, String text) {
+        this.pendingTexts.put(viewer, new PendingText(text, System.nanoTime()));
+    }
+
+    /**
+     * The text offered for {@code viewer}, null when there is none. One whose packet never came by is too old to
+     * trust and counts as none.
+     */
+    @ApiStatus.Internal
+    public @Nullable String takePendingText(UUID viewer) {
+        PendingText pending = this.pendingTexts.remove(viewer);
+        if (pending == null || System.nanoTime() - pending.offeredAt() > PENDING_TEXT_NANOS) return null;
+        return pending.text();
+    }
 
     /**
      * Creates a new text hologram with the specified ID and render mode.
@@ -160,7 +187,9 @@ public class TextHologram extends Hologram<TextHologram> {
         TextDisplayMeta meta = (TextDisplayMeta) super.entity.getEntityMeta();
 
         // Set the text, if PlaceholderAPI is enabled, we'll handle it per-player in the hook
-        meta.setText(this.text);
+        // Viewers have an unchanged text already and sending it again serializes it for each of them. Per-player
+        // texts always go out, the packet is what makes the listener work them out again.
+        if (hasPerPlayerText() || meta.getText() != this.text) meta.setText(this.text);
 
         meta.setInterpolationDelay(-1);
         meta.setTransformationInterpolationDuration(this.interpolationDurationTransformation);
@@ -246,6 +275,12 @@ public class TextHologram extends Hologram<TextHologram> {
         return this;
     }
 
+    // for texts that were parsed ahead, like the frames of an animation
+    void setParsedText(String rawText, Component text) {
+        this.rawText = rawText;
+        this.text = text;
+    }
+
     /**
      * Sends viewers only the current text instead of every property like {@link #update()} does
      */
@@ -295,7 +330,19 @@ public class TextHologram extends Hologram<TextHologram> {
      * {@link #setTextProvider text provider} reads has changed. Only viewers whose text changed get a packet.
      */
     public TextHologram refreshTexts() {
-        if (!dead && hasPerPlayerText()) PerPlayerTextListener.refresh(this, sentTexts);
+        if (!dead && hasPerPlayerText()) {
+            PerPlayerTextListener.refresh(this, sentTexts);
+            // sentTexts holds only the current viewers now
+            pendingTexts.keySet().retainAll(sentTexts.keySet());
+        }
+        return this;
+    }
+
+    /**
+     * Like {@link #refreshTexts()} for one viewer, when only what they see can have changed.
+     */
+    public TextHologram refreshTexts(Player viewer) {
+        if (!dead && hasPerPlayerText()) PerPlayerTextListener.refresh(this, sentTexts, viewer);
         return this;
     }
 

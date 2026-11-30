@@ -192,7 +192,7 @@ public final class MotionAnimation {
     }
 
     /**
-     * Plays one motion on one hologram. Run every tick, it sends the next keyframe once the current one is done.
+     * Plays one motion on one hologram, a keyframe per call.
      */
     static final class Playback {
 
@@ -202,7 +202,6 @@ public final class MotionAnimation {
         private final Quaternionf baseRotation;
         private final Vector3f baseScale;
         private int index;
-        private int ticksLeft;
 
         Playback(Hologram<?> hologram, MotionAnimation motion) {
             this.hologram = hologram;
@@ -214,13 +213,16 @@ public final class MotionAnimation {
         }
 
         /**
-         * @return false once a motion that does not loop has played its last keyframe
+         * Sends the next keyframe.
+         *
+         * @return the ticks until the keyframe after it is due, -1 once a motion that does not loop has played its
+         * last keyframe
          */
-        boolean tick() {
-            if (hologram.isDead()) return true;
-            if (ticksLeft-- > 0) return true;
+        int next() {
+            // not spawned yet, look again next tick
+            if (hologram.isDead()) return 1;
             if (index == motion.keyframes.size()) {
-                if (!motion.loop) return false;
+                if (!motion.loop) return -1;
                 index = 0;
             }
             Keyframe keyframe = motion.keyframes.get(index++);
@@ -229,8 +231,7 @@ public final class MotionAnimation {
                     new Quaternionf(keyframe.rotation()).mul(baseRotation),
                     new Vector3f(baseScale).mul(keyframe.scale()),
                     keyframe.ticks());
-            ticksLeft = keyframe.ticks() - 1;
-            return true;
+            return Math.max(1, keyframe.ticks());
         }
 
         void restore() {

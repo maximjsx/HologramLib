@@ -2,6 +2,7 @@ package com.maximde.hologramlib.hook;
 
 import com.github.retrooper.packetevents.PacketEventsAPI;
 import com.github.retrooper.packetevents.event.PacketListener;
+import com.github.retrooper.packetevents.event.PacketListenerCommon;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
@@ -13,6 +14,7 @@ import com.maximde.hologramlib.hologram.Hologram;
 import com.maximde.hologramlib.hologram.TextHologram;
 import com.maximde.hologramlib.hologram.custom.LeaderboardHologram;
 import com.maximde.hologramlib.utils.MiniMessage;
+import com.maximde.hologramlib.utils.PacketPeek;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -30,9 +32,20 @@ public class BedrockPlayerHeadFilter implements PacketListener {
 
     private static final Pattern HEAD_TAG_PATTERN = Pattern.compile("<head:[^>]+>");
 
+    private final PacketEventsAPI<?> packetEventsAPI;
+    private final PacketListenerCommon registration;
+
     public BedrockPlayerHeadFilter(PacketEventsAPI<?> packetEventsAPI) {
+        this.packetEventsAPI = packetEventsAPI;
         // after the per player text listener or the heads come back
-        packetEventsAPI.getEventManager().registerListener(this, PacketListenerPriority.HIGH);
+        this.registration = packetEventsAPI.getEventManager().registerListener(this, PacketListenerPriority.HIGH);
+    }
+
+    /**
+     * Stops listening, for when HologramLib is disabled while PacketEvents keeps running.
+     */
+    public void unregister() {
+        packetEventsAPI.getEventManager().unregisterListener(registration);
     }
 
     @Override
@@ -45,8 +58,8 @@ public class BedrockPlayerHeadFilter implements PacketListener {
     }
 
     private void handleMetadataPacket(PacketSendEvent event, Player player) {
-        WrapperPlayServerEntityMetadata packet = new WrapperPlayServerEntityMetadata(event);
-        int entityId = packet.getEntityId();
+        // this runs for the metadata of every entity on the server, so only the id is read until it is a leaderboard
+        int entityId = PacketPeek.firstVarInt(event);
 
         Optional<com.maximde.hologramlib.hologram.HologramManager> managerOpt = HologramLib.getManager();
         if (managerOpt.isEmpty()) return;
@@ -67,6 +80,7 @@ public class BedrockPlayerHeadFilter implements PacketListener {
         LeaderboardHologram.BedrockPlayerDetector detector = options.bedrockPlayerDetector();
         if (detector == null || !detector.isBedrockPlayer(player)) return;
 
+        WrapperPlayServerEntityMetadata packet = new WrapperPlayServerEntityMetadata(event);
         List<EntityData<?>> newMetadata = new ArrayList<>();
         boolean textModified = false;
 
@@ -96,6 +110,7 @@ public class BedrockPlayerHeadFilter implements PacketListener {
 
         if (textModified) {
             packet.setEntityMetadata(newMetadata);
+            event.markForReEncode(true);
         }
     }
 
