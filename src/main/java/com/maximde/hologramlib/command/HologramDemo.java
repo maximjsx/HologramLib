@@ -67,7 +67,7 @@ import java.util.function.BiFunction;
 import java.util.function.IntFunction;
 
 /**
- * {@code /holo demo}: spawns one station per hologram feature in a circle around the player, one after another.
+ * {@code /hologramlib demo}: spawns one station per hologram feature in a circle around the player, one after another.
  * Nothing is saved, {@link #clear()} or a restart removes it.
  */
 public final class HologramDemo {

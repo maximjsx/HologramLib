@@ -25,7 +25,7 @@
    - [More Hologram Types](https://github.com/maximjsx/HologramLib/wiki/8.-More-Hologram-Types)  
 3. [Persistent Holograms and Commands](https://github.com/maximjsx/HologramLib/wiki/9.-Persistent-Holograms-and-Commands)
 
-<a href="https://github.com/maximjsx/HologramLib/releases/download/2.0.0/HologramLib-2.0.0.jar">
+<a href="https://github.com/maximjsx/HologramLib/releases/download/2.0.1/HologramLib-2.0.1.jar">
   <img width="200px" src="https://github.com/HologramLib/Addons/blob/main/download_jar.svg" alt="Download"/>
 </a>
 
@@ -81,7 +81,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("com.github.maximjsx:HologramLib:2.0.0")
+    compileOnly("com.github.maximjsx:HologramLib:2.0.1")
 }
 ```
 
@@ -94,7 +94,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'com.github.maximjsx:HologramLib:2.0.0'
+    compileOnly 'com.github.maximjsx:HologramLib:2.0.1'
 }
 ```
 
@@ -112,7 +112,7 @@ dependencies {
 <dependency>
     <groupId>com.github.maximjsx</groupId>
     <artifactId>HologramLib</artifactId>
-    <version>2.0.0</version>
+    <version>2.0.1</version>
     <scope>provided</scope>
 </dependency>
 ```
@@ -149,25 +149,25 @@ public void onClick(HologramInteractEvent event) {
 }
 ```
 
-Run `/holo demo` on a test server to see every hologram type and animation spawned around you.
+Run `/hl demo` on a test server to see every hologram type and animation spawned around you.
 
 ---
 
 ## Commands (standalone plugin)
 
-Permission `hologramlib.admin`, aliases `/holo` and `/hl`.
+Permission `hologramlib.admin`, alias `/hl`.
 
 | Command | Description |
 |---------|-------------|
-| `/holo create <id> <text\|item\|block> [content]` | Creates a saved hologram where you stand |
-| `/holo delete\|info\|tp\|movehere <id>` | Manage a hologram |
-| `/holo copy <id> <new id>` | Copies a hologram |
-| `/holo list`, `/holo near [radius]` | Lists all holograms or the ones close to you |
-| `/holo content\|scale\|billboard\|background\|shadow\|placeholders\|permission <id> <value>` | Edits a hologram |
-| `/holo action <id> add <type:data>`, `/holo action <id> clear` | Click actions: `message`, `command`, `console`, `sound`, `teleport`, `connect`, `permission`, e.g. `command:spawn` |
-| `/holo import <decentholograms\|fancyholograms\|holographicdisplays>` | Imports holograms from another plugin |
-| `/holo demo [clear]` | Spawns a showcase of every feature |
-| `/holo help` | Lists every command |
+| `/hl create <id> <text\|item\|block> [content]` | Creates a saved hologram where you stand |
+| `/hl delete\|info\|tp\|movehere <id>` | Manage a hologram |
+| `/hl copy <id> <new id>` | Copies a hologram |
+| `/hl list`, `/hl near [radius]` | Lists all holograms or the ones close to you |
+| `/hl content\|scale\|billboard\|background\|shadow\|placeholders\|permission <id> <value>` | Edits a hologram |
+| `/hl action <id> add <type:data>`, `/hl action <id> clear` | Click actions: `message`, `command`, `console`, `sound`, `teleport`, `connect`, `permission`, e.g. `command:spawn` |
+| `/hl import <decentholograms\|fancyholograms\|holographicdisplays>` | Imports holograms from another plugin |
+| `/hl demo [clear]` | Spawns a showcase of every feature |
+| `/hl help` | Lists every command |
 
 ---
 
@@ -203,7 +203,7 @@ Permission `hologramlib.admin`, aliases `/holo` and `/hl`.
 **Next**
 - More leaderboard options
 - `HologramSpawnEvent` and `HologramRemoveEvent`
-- Multi-line editing in `/holo` (`line add|set|remove`), `/holo reload`
+- Multi-line editing in `/hl` (`line add|set|remove`), `/hl reload`
 - Paged holograms and menus for saved holograms
 - Shader text effects through an optional resource pack (26.3+)
 
