@@ -25,7 +25,7 @@
    - [More Hologram Types](https://github.com/maximjsx/HologramLib/wiki/8.-More-Hologram-Types)  
 3. [Persistent Holograms and Commands](https://github.com/maximjsx/HologramLib/wiki/9.-Persistent-Holograms-and-Commands)
 
-<a href="https://github.com/maximjsx/HologramLib/releases/download/2.0.2/HologramLib-2.0.2.jar">
+<a href="https://github.com/maximjsx/HologramLib/releases/download/2.0.3/HologramLib-2.0.3.jar">
   <img width="200px" src="https://github.com/HologramLib/Addons/blob/main/download_jar.svg" alt="Download"/>
 </a>
 
@@ -81,7 +81,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("com.github.maximjsx:HologramLib:2.0.2")
+    compileOnly("com.github.maximjsx:HologramLib:2.0.3")
 }
 ```
 
@@ -94,7 +94,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'com.github.maximjsx:HologramLib:2.0.2'
+    compileOnly 'com.github.maximjsx:HologramLib:2.0.3'
 }
 ```
 
@@ -112,7 +112,7 @@ dependencies {
 <dependency>
     <groupId>com.github.maximjsx</groupId>
     <artifactId>HologramLib</artifactId>
-    <version>2.0.2</version>
+    <version>2.0.3</version>
     <scope>provided</scope>
 </dependency>
 ```
