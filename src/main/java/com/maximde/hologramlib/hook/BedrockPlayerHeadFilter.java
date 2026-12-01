@@ -10,7 +10,6 @@ import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.maximde.hologramlib.HologramLib;
-import com.maximde.hologramlib.hologram.Hologram;
 import com.maximde.hologramlib.hologram.TextHologram;
 import com.maximde.hologramlib.hologram.custom.LeaderboardHologram;
 import com.maximde.hologramlib.utils.MiniMessage;
@@ -58,17 +57,16 @@ public class BedrockPlayerHeadFilter implements PacketListener {
     }
 
     private void handleMetadataPacket(PacketSendEvent event, Player player) {
-        // this runs for the metadata of every entity on the server, so only the id is read until it is a leaderboard
+        // this runs for the metadata of every entity on the server, without a leaderboard none of it is for this
+        if (!LeaderboardHologram.anySpawned()) return;
+
+        // only the id is read until it is a leaderboard
         int entityId = PacketPeek.firstVarInt(event);
 
         Optional<com.maximde.hologramlib.hologram.HologramManager> managerOpt = HologramLib.getManager();
         if (managerOpt.isEmpty()) return;
 
-        Optional<Hologram<?>> hologramOptional = managerOpt.get().getHologramByEntityId(entityId);
-        if (hologramOptional.isEmpty()) return;
-
-        Hologram<?> hologram = hologramOptional.get();
-        if (!(hologram instanceof TextHologram textHologram)) return;
+        if (!(managerOpt.get().findHologramByEntityId(entityId) instanceof TextHologram textHologram)) return;
 
         LeaderboardHologram leaderboard = findAssociatedLeaderboard(textHologram);
         if (leaderboard == null) return;

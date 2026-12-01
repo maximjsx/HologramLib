@@ -75,9 +75,11 @@ public class PerPlayerTextListener implements PacketListener {
     @Override
     public void onPacketSend(@NotNull PacketSendEvent event) {
         if (event.getPacketType() != PacketType.Play.Server.ENTITY_METADATA) return;
-        // this runs for the metadata of every entity on the server, so only the id is read until it is a hologram
+        // this runs for the metadata of every entity on the server, most servers have no hologram it could be for
+        if (!hologramManager.hasPerPlayerTexts()) return;
+        // only the id is read until it is a hologram
         int entityId = PacketPeek.firstVarInt(event);
-        if (!(hologramManager.getHologramByEntityId(entityId).orElse(null) instanceof TextHologram hologram)) return;
+        if (!(hologramManager.findHologramByEntityId(entityId) instanceof TextHologram hologram)) return;
         if (!hologram.hasPerPlayerText()) return;
         if (!(event.getPlayer() instanceof Player player)) return;
 
