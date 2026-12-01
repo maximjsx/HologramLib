@@ -42,13 +42,18 @@ public enum Message {
     IMPORT_NOTHING_FOUND,
     IMPORT_FAILED,
 
+    MISSING_IMAGE,
+    IMAGE_LOADING,
+    IMAGE_FAILED,
+
     DEMO_STARTED,
     DEMO_CLEARED,
 
     LIST_HEADER,
     LIST_ENTRY,
     NEAR_HEADER,
-    INFO;
+    INFO,
+    STATS;
 
     private final String key = name().toLowerCase(Locale.ROOT).replace('_', '-');
 

@@ -1,4 +1,4 @@
-# HologramLib 2.0.5
+# HologramLib 2.1.0
 
 > Packet-based hologram library and plugin for Paper, Purpur and Folia, Minecraft 1.19.4 to 26.3 (Folia from 1.20.1). Spigot is not supported. Requires PacketEvents 2.14.0+.
 > This file is a compact reference of the whole public API for AI assistants and tools. Full docs: https://github.com/maximjsx/HologramLib/wiki
@@ -21,10 +21,10 @@ Rules an assistant should follow when writing code with HologramLib:
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { compileOnly("com.github.maximjsx:HologramLib:2.0.5") }
+dependencies { compileOnly("com.github.maximjsx:HologramLib:2.1.0") }
 ```
 
-Maven: groupId `com.github.maximjsx`, artifactId `HologramLib`, version `2.0.5`, scope `provided`, repository `https://jitpack.io`.
+Maven: groupId `com.github.maximjsx`, artifactId `HologramLib`, version `2.1.0`, scope `provided`, repository `https://jitpack.io`.
 Add PacketEvents as `compileOnly` too when using its types (ItemStack, ItemTypes, WrappedBlockState).
 
 If shaded anyway: call `HologramLib.onLoad(this)` in onLoad(), never use Shadow `minimize()`, and call `HologramLib.enablePersistence()` in onEnable() for saved holograms.
@@ -78,7 +78,7 @@ text.setMiniMessageText("<red>changed").updateText();
 
 Other: `setText(String)` (plain), `setText(Component)`, `setRawText(String)` (MiniMessage source; with PlaceholderAPI enabled it is parsed per viewer), `getRawText()` (MiniMessage), `getText()` (plain text, no tags), `getTextWithoutColor()` (also without legacy § colors), `getTextAsComponent()`, `getRawTextFor(player)` (MiniMessage that player sees), `getWidth()`/`getHeight()` (rough size in whole blocks, rounded up), `replaceFontImages(String)` (ItemsAdder replacement).
 `<head:PlayerName>` in text shows a player head inline (1.21.9+ clients, no resource pack, hidden for Bedrock players).
-ItemsAdder font images like `:fire:` are replaced automatically when ItemsAdder is installed.
+ItemsAdder font images like `:fire:` are replaced automatically when ItemsAdder is installed, `%img_fire%` works the same and needs no PlaceholderAPI. Texts are parsed again once ItemsAdder has loaded its data.
 
 Per-player text:
 ```java
@@ -155,6 +155,7 @@ manager.remove(hologram); manager.remove("id"); manager.removeAll();
 manager.hologramExists("id"); manager.hologramExists(hologram);
 manager.getHologram("id");               // Optional<Hologram<?>>
 manager.getHologramByEntityId(entityId); // Optional
+manager.stats(); // HologramManager.Stats: holograms, text, item, block, sleeping, watched, viewers, perPlayerTexts, interactionBoxes, sleepingInteractionBoxes, textAnimations, motions. Counts every hologram, call it off the main thread with many
 manager.getHolograms(); manager.getHologramIds();
 manager.ifHologramExists("id", hologram -> ...);
 manager.updateHologramIfExists("id", hologram -> ...); // returns boolean
@@ -192,7 +193,16 @@ hologram.addToViewerBlacklist(player); hologram.removeFromViewerBlacklist(player
 hologram.show(player); hologram.hide(player);       // immediate, ignores render mode
 hologram.setViewPermission("perm.node");           // null removes
 hologram.setViewCondition(Player::isSneaking);     // checked every update period, ignored in VIEWER_LIST
+hologram.isSleeping();                             // viewer checks paused, nobody sees it and no player is in range
 ```
+Events for every hologram. On Paper and Purpur they are called on the thread the viewer changed on (the main thread for the viewer checks, asynchronous when a plugin changes viewers from another thread). On Folia they are called on the thread that owns the player, a tick later. They cost nothing while no plugin listens:
+```java
+@EventHandler
+public void onShow(HologramShowEvent event) { event.getHologram(); event.getPlayer(); }   // a player started seeing it
+@EventHandler
+public void onHide(HologramHideEvent event) { event.getHologram(); event.getPlayerId(); event.getPlayer(); } // Optional, empty once offline
+```
+Hide also fires for every viewer when a hologram is removed. Keep the handlers fast, they run for every viewer change on the server.
 
 ## Attaching
 
@@ -362,6 +372,35 @@ new Podium("id").setEntries(List.of(new Podium.Entry(uuid, "Name", "1,337 wins")
         .setPedestal(1, Material.GOLD_BLOCK, 1.2f).setLabelFormat("<color:{color}>{name}<newline><gray>{label}")
         .setCelebrateWinner(true).spawn(manager, location);   // podium.remove(manager); placeholders {color} {place} {name} {label}
 
+// ImageHologram: a picture, no resource pack. The location is its bottom middle, it faces the yaw of the location.
+// Mode.TEXT (default): every pixel is a coloured character of a text display. Any size and direction, every colour,
+//   but every pixel is drawn by each viewer's client in every frame, big pictures cost players frames.
+// Mode.MAP: maps in invisible item frames. Costs players next to nothing however big, but a map is always 1 block
+//   with 128 pixels, sits on the block grid, faces north/east/south/west and only has map colours.
+BufferedImage image = ImageHologram.read(new File(folder, "logo.png")); // off the main thread, IOException
+BufferedImage linked = ImageHologram.download("https://example.com/logo.png"); // http/https, blocks; IOException with a message that says what went wrong (unknown host, timeout, status, web page instead of a picture, too big)
+ImageHologram picture = new ImageHologram("id").setImage(image)
+        .setMode(ImageHologram.Mode.TEXT) // default, or Mode.MAP
+        .setWidth(2)                  // blocks, the height follows. MAP: number of maps, rounded
+        .setResolution(64)            // TEXT only: longer side in pixels, default 64; setResolution(width, height) for exact
+        .setLayers(4)                 // TEXT only: 4 (default) fill the gaps between the characters, 3 and 2 leave dots, 1 is a grid; fewer layers cost clients less. setSeamless(false) = 1
+        .setBillboard(Display.Billboard.FIXED) // TEXT only
+        .setAlphaThreshold(128).setFullBright(true)
+        .configure(part -> part.setMaxPlayerRenderDistanceSquared(48 * 48)) // any Hologram setting, for every part
+        .prepare()                    // optional: scales and builds text or maps now, so the slow part can run off the main thread
+        .spawn(manager, location);
+picture.setImage(other).update(); picture.getParts(); picture.isSpawned(); picture.remove(manager);
+picture.wasLimited(); picture.getShownSize(); // "123 x 125 pixels" or "4 x 3 maps"
+picture.discardSource(); // after prepare/spawn: frees the image it was built from (megabytes), for pictures that never change
+// Animated GIFs: every frame, played in a loop off the main thread while somebody sees the picture. Works in both modes.
+// MAP sends only the rectangle of each map that changed. TEXT sends the changed lines as text for every frame, keep it small.
+ImageFrames frames = ImageHologram.readFrames(new File(folder, "fire.gif"), 64); // or downloadFrames(link, maxSide); scaled to maxSide while read
+new ImageHologram("id").setFrames(frames).setMode(ImageHologram.Mode.MAP).setWidth(3).prepare().spawn(manager, location);
+picture.isAnimated(); // new ImageFrames(List<BufferedImage>, int[] ticksPerFrame) for frames of your own, all the same size
+// ImageLimits (com.maximde.hologramlib.utils): maxVisiblePixels (TEXT, default 4096; see-through pixels do not count, they are not drawn), maxLayers (TEXT, default 4), maxMaps (MAP, default 64), maxSourcePixels,
+// maxDownloadBytes, allowLinks, animation (maxFrames 60, maxFramesPerSecond 10, textMaxVisiblePixels 1024, mapMaxMaps 16). A bigger picture is scaled down to the limit and the console warns. The plugin reads
+// them from its image-settings.yml (text.max-visible-pixels, text.max-layers, map.max-maps, sources.files.max-pixels, sources.links.enabled, sources.links.max-size-mb, animation.max-frames, animation.max-frames-per-second, animation.text-max-visible-pixels, animation.map-max-maps); ImageLimits.set(...) when you shade HologramLib.
+
 // ProgressBar: block bar with label, grows smoothly
 ProgressBar bar = new ProgressBar("id").setGoal(1000).setWidth(2).setHeight(0.12f)
         .setTrack(Material.GRAY_CONCRETE).setFill(Material.LIME_CONCRETE)
@@ -440,7 +479,7 @@ PlaceholderAPIHook.isEnabled();                      // PlaceholderAPI detected
 
 ## Commands (permission hologramlib.admin, alias /hl)
 
-`create <id> text <text>` (`\n` = new line), `create <id> item [item]` (held item by default), `create <id> block <block>`, `content <id> <content>`, `info <id>`, `list [page]` (50 a page), `near [radius]`, `tp <id>`, `movehere <id>`, `copy <id> <new id>`, `delete <id>`, `scale <id> <scale|x y z>`, `billboard <id> <fixed|vertical|horizontal|center>`, `background <id> <#AARRGGBB|none>`, `shadow <id> <true|false>`, `placeholders <id> <true|false>`, `permission <id> <permission|none>`, `action <id> add <type:data>`, `action <id> clear`, `import <decentholograms|fancyholograms|holographicdisplays>`, `demo [clear]`, `help`.
+`create <id> text <text>` (`\n` = new line), `create <id> item [item]` (held item by default), `create <id> block <block>`, `create <id> image <text|map> <file|link> [pixels]` (a picture or animated GIF from `plugins/HologramLib/images` or a http(s) link, three blocks in front of you; saved as content `<mode>:<pixels>:<source>`, `scale <id> <blocks>` sets its width; a link is downloaded once and kept in `images/.cache`), `content <id> <content>`, `info <id>`, `list [page]` (50 a page), `near [radius]`, `stats` (counts of holograms, sleeping and awake viewer checks, viewers, animations), `tp <id>`, `movehere <id>`, `copy <id> <new id>`, `delete <id>`, `scale <id> <scale|x y z>`, `billboard <id> <fixed|vertical|horizontal|center>`, `background <id> <#AARRGGBB|none>`, `shadow <id> <true|false>`, `placeholders <id> <true|false>`, `permission <id> <permission|none>`, `action <id> add <type:data>`, `action <id> clear`, `import <decentholograms|fancyholograms|holographicdisplays>`, `demo [clear]`, `help`.
 
 Click actions (run in order, `{player}` = player name):
 - `message:<MiniMessage>`

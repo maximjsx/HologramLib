@@ -18,4 +18,6 @@ public interface SleepableTask extends TaskHandle {
      * Ends {@link #sleepUntilNear}. Safe from any thread.
      */
     void wake();
+
+    boolean isAsleep();
 }

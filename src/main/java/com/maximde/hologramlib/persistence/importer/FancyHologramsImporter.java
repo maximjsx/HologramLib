@@ -81,6 +81,8 @@ public final class FancyHologramsImporter extends HologramImporter {
             case TEXT -> Optional.of(String.join("<newline>", section.getStringList("text")));
             case ITEM -> Optional.ofNullable(section.getItemStack("item")).map(ItemStack::getType).map(FancyHologramsImporter::key);
             case BLOCK -> Optional.ofNullable(Material.matchMaterial(section.getString("block", ""))).map(FancyHologramsImporter::key);
+            // FancyHolograms has no pictures ;D
+            case IMAGE -> Optional.empty();
         };
     }
 

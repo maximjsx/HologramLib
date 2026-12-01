@@ -4,7 +4,9 @@ import com.maximde.hologramlib.hologram.BlockHologram;
 import com.maximde.hologramlib.hologram.Hologram;
 import com.maximde.hologramlib.hologram.HologramManager;
 import com.maximde.hologramlib.hologram.ItemHologram;
+import com.maximde.hologramlib.hologram.MapHologram;
 import com.maximde.hologramlib.hologram.TextHologram;
+import com.maximde.hologramlib.hologram.custom.ImageHologram;
 import com.maximde.hologramlib.utils.BukkitTasks;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
@@ -32,8 +34,18 @@ public final class PersistentHolograms implements Listener {
     private final HologramManager manager;
     private final HologramStore store;
     private final Logger logger;
+    private final ImageStore images;
     private final Map<String, HologramData> saved = new ConcurrentSkipListMap<>();
     private final Map<String, Hologram<?>> spawned = new ConcurrentHashMap<>();
+    // pictures are made of many holograms, so they are kept apart
+    private final Map<String, ImageHologram> spawnedImages = new ConcurrentHashMap<>();
+
+    /**
+     * Where the pictures of saved holograms are read from.
+     */
+    public ImageStore images() {
+        return images;
+    }
 
     // Until the file was read, saved does not hold what is in it and writing would wipe the holograms it has.
     private volatile boolean loaded;
@@ -110,13 +122,15 @@ public final class PersistentHolograms implements Listener {
     public synchronized void shutdown() {
         save();
         store.close();
+        images.close();
         List.copyOf(spawned.keySet()).forEach(this::despawn);
+        List.copyOf(spawnedImages.keySet()).forEach(this::despawn);
     }
 
     @EventHandler
     public void onWorldLoad(WorldLoadEvent event) {
         savedIn(event.getWorld())
-                .filter(data -> !spawned.containsKey(data.id()))
+                .filter(data -> !spawned.containsKey(data.id()) && !spawnedImages.containsKey(data.id()))
                 .forEach(this::spawn);
     }
 
@@ -159,6 +173,10 @@ public final class PersistentHolograms implements Listener {
             return;
         }
         Location location = new Location(world, data.x(), data.y(), data.z(), data.yaw(), 0);
+        if (data.type() == HologramData.Type.IMAGE) {
+            spawnImage(data, location);
+            return;
+        }
         spawnAt(data, location).ifPresentOrElse(hologram -> spawned.put(data.id(), hologram), () ->
                 logger.warning("The saved hologram " + data.id() + " shows no known item or block: " + data.content()));
     }
@@ -172,6 +190,58 @@ public final class PersistentHolograms implements Listener {
     private void despawn(String id) {
         Hologram<?> hologram = spawned.remove(id);
         if (hologram != null) manager.remove(hologram);
+        ImageHologram picture = spawnedImages.remove(id);
+        if (picture != null) picture.remove(manager);
+    }
+
+    // Reading the file or the link and turning the picture into text or maps takes long, so another thread does it
+    // and the picture shows up a moment after everything else.
+    private void spawnImage(HologramData data, Location location) {
+        ImageContent content = ImageContent.parse(data.content()).orElse(null);
+        if (content == null) {
+            logger.warning("The saved picture " + data.id() + " is not shown, its content is not <mode>:<pixels>:<source>: " + data.content());
+            return;
+        }
+        images.submit(() -> {
+            ImageHologram picture;
+            try {
+                // as many pixels as the picture can show at most, an animation keeps all its frames in memory
+                int maxSide = content.mode() == ImageHologram.Mode.MAP
+                        ? Math.max(1, Math.round(data.scale().x())) * MapHologram.MAP_SIZE
+                        : content.pixels();
+                picture = new ImageHologram(data.id())
+                        .setFrames(images.loadFrames(content.source(), false, maxSide))
+                        .setMode(content.mode())
+                        .setWidth(data.scale().x())
+                        .setResolution(content.pixels())
+                        .setBillboard(data.billboard())
+                        .configure(part -> part.setViewPermission(data.viewPermission()))
+                        .prepare()
+                        // a saved picture never changes, a change of its data makes a new one
+                        .discardSource();
+            } catch (Throwable failed) {
+                // also an Error like running out of memory, a picture is never worth more than a warning
+                logger.warning("The saved picture " + data.id() + " is not shown, " + ImageStore.reason(failed)
+                        + ". It is tried again on the next start.");
+                return;
+            }
+            try {
+                BukkitTasks.runTask(() -> showImage(data, picture, location), location);
+            } catch (RuntimeException ignored) { }
+        });
+    }
+
+    private synchronized void showImage(HologramData data, ImageHologram picture, Location location) {
+        // deleted or changed while it was loaded, or its world is gone
+        if (saved.get(data.id()) != data || Bukkit.getWorld(data.world()) == null) return;
+        ImageHologram old = spawnedImages.put(data.id(), picture);
+        if (old != null) old.remove(manager);
+        try {
+            picture.spawn(manager, location);
+        } catch (RuntimeException failed) {
+            spawnedImages.remove(data.id(), picture);
+            logger.log(Level.WARNING, "The saved picture " + data.id() + " could not be spawned", failed);
+        }
     }
 
     private Optional<Hologram<?>> spawnAt(HologramData data, Location location) {
@@ -181,6 +251,7 @@ public final class PersistentHolograms implements Listener {
                     .map(item -> spawnConfigured(new ItemHologram(data.id()).setItem(item), data, location));
             case BLOCK -> HologramContent.block(data.content())
                     .map(block -> spawnConfigured(new BlockHologram(data.id()).setBlock(block), data, location));
+            case IMAGE -> Optional.empty();
         };
     }
 

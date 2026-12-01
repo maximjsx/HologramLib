@@ -1,0 +1,56 @@
+# Limits for picture holograms, from /hologramlib create <id> image and from plugins that use ImageHologram.
+# They are here so nobody puts a picture on the server by accident that makes players lag.
+# A picture that is asked to be bigger than a limit is scaled down to it and the console says so.
+# Changes apply after a restart.
+
+# Pictures shown as text, /hologramlib create <id> image text ...
+# Every visible pixel is a character the client of each viewer draws in every frame, once for every layer
+# of the picture. That is what costs players frames, however big the picture file was.
+text:
+  # The most visible pixels a picture is shown with. See-through pixels do not count, they are not drawn. So a
+  # logo on a clear background may be much bigger than a photo, which is visible all over.
+  # 4096 is a full picture of 64 x 64, 9216 one of 96 x 96, 16384 one of 128 x 128.
+  # Use a picture of maps for anything bigger, maps do not have this cost.
+  max-visible-pixels: 4096
+  # The most layers a picture is made of, from 1 to 4. The characters leave thin gaps, every further layer is the
+  # same picture again, moved into them. 4 show a picture without gaps, 3 and 2 with dots where the gaps stay open,
+  # 1 behind a grid. Every layer is drawn by the clients, so 2 layers cost players half of what 4 do.
+  max-layers: 4
+
+# Pictures shown as maps, /hologramlib create <id> image map ...
+# Maps cost players next to nothing, but every viewer is sent 16 KB for each map when the picture comes into view.
+map:
+  # The most maps a picture is made of, its width times its height. A map is one block wide and high.
+  max-maps: 64
+
+# Pictures that move, GIF files. They work as text and as maps.
+# Every frame is sent to every viewer again, so these limits are tighter than the ones for pictures that stand still.
+# An animation only plays while somebody sees it.
+animation:
+  # Longer animations keep every second, third... frame, as many as it takes, and show each one longer.
+  max-frames: 60
+  # Faster animations are slowed down to this, from 1 to 20.
+  max-frames-per-second: 10
+  # Takes the place of text.max-visible-pixels for a picture of text that moves. The lines that changed are sent
+  # as text for every frame and the client lays them out again, which is a lot of data and work for a picture.
+  # 1024 is a full picture of 32 x 32. Use maps for anything bigger.
+  text-max-visible-pixels: 2048
+  # Takes the place of map.max-maps for a picture of maps that moves. Only the part of a map that changed is
+  # sent, at most 16 KB for each map and frame.
+  map-max-maps: 16
+
+# Where pictures come from.
+sources:
+  # Picture files, from plugins/HologramLib/images and from links alike.
+  files:
+    # Pictures with more pixels than this are not read at all. Reading one takes 4 bytes of memory for every
+    # pixel, 16777216 (4096 x 4096) are 64 MB.
+    max-pixels: 16777216
+
+  # Pictures from a http or https link.
+  links:
+    # The server opens the link itself, so whoever may use the command can make it call any address, also ones
+    # only the server can reach. false turns links off, files still work.
+    enabled: true
+    # Bigger pictures than this many megabytes are not downloaded.
+    max-size-mb: 16

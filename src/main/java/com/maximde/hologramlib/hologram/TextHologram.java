@@ -41,6 +41,11 @@ public class TextHologram extends Hologram<TextHologram> {
     protected volatile String rawText = "";
     protected volatile Component text = Component.text("");
 
+    private enum TextSource { PLAIN, MINI_MESSAGE, PARSED }
+
+    // how text was made from rawText, so it can be made again when the font images changed
+    private volatile TextSource textSource = TextSource.PARSED;
+
     @Setter @Getter @Accessors(chain = true)
     private boolean shadow = true;
 
@@ -195,6 +200,7 @@ public class TextHologram extends Hologram<TextHologram> {
         TextHologram copy = new TextHologram(id, this.renderMode);
         copy.text = this.text;
         copy.rawText = this.rawText;
+        copy.textSource = this.textSource;
         copy.scale = new Vector3f(this.scale);
         copy.translation = new Vector3f(this.translation);
         copy.rightRotation = new Quaternion4f(this.rightRotation.getX(), this.rightRotation.getY(),
@@ -299,18 +305,32 @@ public class TextHologram extends Hologram<TextHologram> {
     public TextHologram setText(String text) {
         this.rawText = text;
         this.text = Component.text(replaceFontImages(text));
+        this.textSource = TextSource.PLAIN;
         return this;
     }
 
     public TextHologram setText(Component component) {
         this.rawText = net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().serialize(component);
         this.text = component;
+        this.textSource = TextSource.PARSED;
         return this;
     }
 
     public TextHologram setMiniMessageText(String text) {
         this.rawText = text;
         this.text = MiniMessage.get(replaceFontImages(text));
+        this.textSource = TextSource.MINI_MESSAGE;
+        return this;
+    }
+
+    /**
+     * Sets a text that was built as a component, without writing it back as MiniMessage like
+     * {@link #setText(Component)} does. For texts of many thousand parts like a picture, where that takes
+     * milliseconds on the thread that calls it. {@link #getRawText()} is empty afterwards.
+     */
+    @ApiStatus.Internal
+    public TextHologram setBuiltText(Component text) {
+        setParsedText("", text);
         return this;
     }
 
@@ -318,6 +338,25 @@ public class TextHologram extends Hologram<TextHologram> {
     void setParsedText(String rawText, Component text) {
         this.rawText = rawText;
         this.text = text;
+        this.textSource = TextSource.PARSED;
+    }
+
+    // ItemsAdder had no font images yet when a text was parsed before it loaded its data, so their names are still
+    // in it. Viewers with their own text have the names too, though the text they were sent has not changed.
+    void fontImagesChanged() {
+        if (dead) return;
+        String raw = this.rawText;
+        switch (this.textSource) {
+            case PLAIN -> this.text = Component.text(replaceFontImages(raw));
+            case MINI_MESSAGE -> this.text = MiniMessage.get(replaceFontImages(raw));
+            case PARSED -> {}
+        }
+        if (hasPerPlayerText()) {
+            sentTexts.clear();
+            refreshTexts();
+        } else {
+            updateText();
+        }
     }
 
     /**
@@ -335,6 +374,7 @@ public class TextHologram extends Hologram<TextHologram> {
 
         if (!placeholderApiEnabled) {
             this.text = MiniMessage.get(replaceFontImages(rawText));
+            this.textSource = TextSource.MINI_MESSAGE;
         }
         return this;
     }

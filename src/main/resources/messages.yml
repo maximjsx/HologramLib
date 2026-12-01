@@ -15,6 +15,7 @@ invalid-id: '<red>Ids may only contain letters, digits, <white>_</white> and <wh
 unknown-content: '<red><white><content></white> is no known item or block.'
 missing-text: '<red>The text is missing, <white>\n</white> starts a new line.'
 missing-item: '<red>Hold an item or name one, like <white>diamond_sword</white>.'
+missing-image: '<red>Say how to show it, <white>text</white> or <white>map</white>, and name a file of plugins/HologramLib/images or a link.'
 missing-block: '<red>Name the block, like <white>oak_stairs[facing=east]</white>.'
 not-positive: '<red><white><value></white> is not a positive number.'
 invalid-scale: '<red>Give one scale or three, for x, y and z.'
@@ -42,6 +43,9 @@ imported: '<green>Imported <white><count></white> holograms from <source>, skipp
 import-nothing-found: '<red>Found nothing to import in <white><source></white>.'
 import-failed: '<red>The import failed, the console has the details.'
 
+image-loading: '<gray>Loading <source>...'
+image-failed: '<red>Could not show the picture: <white><reason></white>'
+
 demo-started: '<green>Spawning <white><count></white> demo stations around you, turn around. <white>/hologramlib demo clear</white> removes them.'
 demo-cleared: '<green>Removed the demo.'
 
@@ -56,15 +60,25 @@ info: |-
   <gray>Background: <white><background></white>, shadow: <white><shadow></white>
   <gray>Permission: <white><permission></white>, placeholders: <white><placeholders></white>
   <gray>Actions: <white><actions></white>
+stats: |-
+  <gold>HologramLib</gold> <gray>(<white><saved></white> saved holograms)
+  <gray>Holograms: <white><holograms></white> (<white><text></white> text, <white><item></white> item, <white><block></white> block)
+  <gray>Viewer checks: <white><sleeping></white> asleep, <white><awake></white> awake
+  <gray>Seen right now: <white><watched></white> holograms, <white><viewers></white> viewers in total
+  <gray>Interaction boxes: <white><boxes></white> (<white><sleeping_boxes></white> asleep)
+  <gray>Playing: <white><animations></white> text animations, <white><motions></white> motions
+  <gray>Per-player text: <white><per_player></white> holograms
 help: |-
   <gold>HologramLib commands</gold> <gray>(<white>\<id></white> is the name you gave the hologram)
   <white>/<label> create \<id> text \<text></white> <gray>text hologram, <white>\n</white> starts a new line
   <white>/<label> create \<id> item [item]</white> <gray>item hologram, the held item by default
   <white>/<label> create \<id> block \<block></white> <gray>block hologram
+  <white>/<label> create \<id> image \<text|map> \<file|link> [pixels]</white> <gray>picture from plugins/HologramLib/images or a link, <white>scale</white> sets its width in blocks
   <white>/<label> content \<id> \<content></white> <gray>changes the text, item or block
   <white>/<label> info \<id></white> <gray>shows every setting
   <white>/<label> list</white> <gray>all holograms
   <white>/<label> near [radius]</white> <gray>holograms close to you
+  <white>/<label> stats</white> <gray>how many holograms there are and how many are asleep
   <white>/<label> tp \<id></white> <gray>teleports you to it
   <white>/<label> movehere \<id></white> <gray>moves it to you
   <white>/<label> copy \<id> \<new id></white> <gray>copies it to where you stand

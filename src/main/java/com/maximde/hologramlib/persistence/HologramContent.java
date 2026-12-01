@@ -17,6 +17,7 @@ final class HologramContent {
             case TEXT -> true;
             case ITEM -> item(data.content()).isPresent();
             case BLOCK -> block(data.content()).isPresent();
+            case IMAGE -> ImageContent.parse(data.content()).isPresent();
         };
     }
 

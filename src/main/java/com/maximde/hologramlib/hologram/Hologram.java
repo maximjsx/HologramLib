@@ -5,6 +5,8 @@ import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
 import com.maximde.hologramlib.HologramLib;
+import com.maximde.hologramlib.event.HologramHideEvent;
+import com.maximde.hologramlib.event.HologramShowEvent;
 import com.maximde.hologramlib.utils.BukkitTasks;
 import com.maximde.hologramlib.utils.PlayerPositions;
 import com.maximde.hologramlib.utils.SleepableTask;
@@ -369,6 +371,9 @@ public abstract class Hologram<T extends Hologram<T>> {
      */
     @Deprecated
     public void kill() {
+        if (HologramHideEvent.getHandlerList().getRegisteredListeners().length != 0) {
+            this.entity.getViewers().forEach(this::viewerRemoved);
+        }
         this.entity.remove();
         if (this.task != null) this.task.cancel();
         this.dead = true;
@@ -455,7 +460,7 @@ public abstract class Hologram<T extends Hologram<T>> {
                 this.addViewer(player);
             }
 
-            if (viewersToRemove != null) viewersToRemove.forEach(this.entity::removeViewer);
+            if (viewersToRemove != null) viewersToRemove.forEach(this::removeViewer);
             if (this.interactionBox != null) this.interactionBox.followOwner();
         }
     }
@@ -850,6 +855,7 @@ public abstract class Hologram<T extends Hologram<T>> {
         if(this.entity.hasViewer(player.getUniqueId())) return self();
         this.entity.addViewer(player.getUniqueId());
         viewersMayChange();
+        viewerAdded(player);
         if (attachedEntityId != null)
             sendPacket(new WrapperPlayServerSetPassengers(
                             attachedEntityId, addElement(PassengerManager.getPassengers(attachedEntityId), this.entityID)),
@@ -859,8 +865,46 @@ public abstract class Hologram<T extends Hologram<T>> {
     }
 
     public T removeViewer(Player player) {
-        this.entity.removeViewer(player.getUniqueId());
+        removeViewer(player.getUniqueId());
         return self();
+    }
+
+    private void removeViewer(UUID viewer) {
+        if (!this.entity.hasViewer(viewer)) return;
+        this.entity.removeViewer(viewer);
+        viewerRemoved(viewer);
+    }
+
+    // The events cost a look at an array while no plugin listens, which is all that thousands of viewer changes a
+    // second may cost.
+    private void viewerAdded(Player player) {
+        if (HologramShowEvent.getHandlerList().getRegisteredListeners().length == 0) return;
+        // The viewer checks run on Folia's global thread, which must not touch a player. A listener gets the event
+        // on the player's own thread, as it expects of an event about a player.
+        BukkitTasks.runForEntity(player,
+                () -> Bukkit.getPluginManager().callEvent(new HologramShowEvent(this, player)),
+                () -> {});
+    }
+
+    private void viewerRemoved(UUID viewer) {
+        if (HologramHideEvent.getHandlerList().getRegisteredListeners().length == 0) return;
+        Player player = Bukkit.getPlayer(viewer);
+        Runnable withoutPlayer = () -> Bukkit.getPluginManager().callEvent(new HologramHideEvent(this, viewer, null));
+        if (player == null) {
+            withoutPlayer.run();
+            return;
+        }
+        BukkitTasks.runForEntity(player,
+                () -> Bukkit.getPluginManager().callEvent(new HologramHideEvent(this, viewer, player)),
+                withoutPlayer);
+    }
+
+    /**
+     * Whether the viewer checks are paused because nobody sees the hologram and no player is close enough to. They
+     * start again by themselves.
+     */
+    public boolean isSleeping() {
+        return this.task instanceof SleepableTask sleepable && sleepable.isAsleep();
     }
 
     public Set<UUID> getViewerUUIDs() {
@@ -885,7 +929,7 @@ public abstract class Hologram<T extends Hologram<T>> {
     }
 
     public T removeAllViewers() {
-        this.entity.getViewers().forEach(this.entity::removeViewer);
+        this.entity.getViewers().forEach(this::removeViewer);
         return self();
     }
 

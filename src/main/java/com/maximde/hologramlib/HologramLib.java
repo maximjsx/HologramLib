@@ -17,6 +17,7 @@ import com.maximde.hologramlib.listener.PlayerJoinListener;
 import com.maximde.hologramlib.listener.PlayerQuitListener;
 import com.maximde.hologramlib.listener.PlayerSyncListener;
 import com.maximde.hologramlib.persistence.HologramStore;
+import com.maximde.hologramlib.persistence.ImageStore;
 import com.maximde.hologramlib.persistence.PersistentHolograms;
 import com.maximde.hologramlib.utils.BukkitTasks;
 import com.maximde.hologramlib.utils.ItemsAdderHolder;
@@ -81,7 +82,9 @@ public abstract class HologramLib {
         if (persistentHolograms != null) return Optional.of(persistentHolograms);
         return getManager().map(manager -> {
             HologramStore store = new HologramStore(plugin.getDataFolder().toPath().resolve("holograms.yml"), plugin.getLogger());
-            persistentHolograms = new PersistentHolograms(manager, store, plugin.getLogger());
+            ImageStore images = new ImageStore(plugin.getDataFolder().toPath().resolve("images"), plugin.getLogger());
+            images.createFolder();
+            persistentHolograms = new PersistentHolograms(manager, store, plugin.getLogger(), images);
             plugin.getServer().getPluginManager().registerEvents(persistentHolograms, plugin);
             persistentHolograms.load();
             return persistentHolograms;
@@ -157,6 +160,9 @@ public abstract class HologramLib {
             plugin.getServer().getPluginManager().registerEvents(new PlayerJoinListener(hologramManager), plugin);
             plugin.getServer().getPluginManager().registerEvents(new PlayerQuitListener(hologramManager), plugin);
             plugin.getServer().getPluginManager().registerEvents(new PlayerSyncListener(hologramManager), plugin);
+            if (replaceText instanceof ItemsAdderHolder itemsAdder) {
+                plugin.getServer().getPluginManager().registerEvents(itemsAdder, plugin);
+            }
 
 
             if (isPluginEnabled("PlaceholderAPI")) {
