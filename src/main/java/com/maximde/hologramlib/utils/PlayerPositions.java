@@ -6,6 +6,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -67,6 +68,18 @@ public final class PlayerPositions {
         if (snapshot != null) return snapshot;
         World world = Bukkit.getWorld(worldId);
         return world == null ? NOBODY : of(world);
+    }
+
+    /**
+     * The positions of this tick in every loaded world, to hand to another thread. Only the coordinates are safe to
+     * read there.
+     */
+    public static Map<UUID, Snapshot> ofLoadedWorlds() {
+        Map<UUID, Snapshot> byWorld = new HashMap<>();
+        for (World world : Bukkit.getWorlds()) {
+            byWorld.put(world.getUID(), of(world));
+        }
+        return byWorld;
     }
 
     /**

@@ -128,6 +128,22 @@ public final class BukkitTasks {
         return runTaskTimer(runnable, delay, safePeriod);
     }
 
+    /**
+     * A repeating task off the server thread for work that only sends packets, like the frames of an animation. All
+     * of these share one thread at a time, and {@link TaskHandle#cancel()} waits for a run in progress, see
+     * {@link AsyncTicker}.
+     */
+    public static TaskHandle runTaskTimerAsyncShared(Runnable runnable, long delay, long period) {
+        return AsyncTicker.add(runnable, delay, Math.max(1L, period));
+    }
+
+    /**
+     * Like {@link #runTaskTimerAsyncShared} for a task that runs once.
+     */
+    public static TaskHandle runTaskLaterAsyncShared(Runnable runnable, long delay) {
+        return AsyncTicker.add(runnable, delay, 0L);
+    }
+
     public static TaskHandle runTaskTimerAsync(Runnable runnable, long delay, long period) {
         if (foliaLib.isFolia()) {
             WrappedTask wrappedTask = foliaLib.getScheduler().runTimerAsync(runnable, delay, period);

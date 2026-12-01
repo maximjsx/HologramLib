@@ -67,7 +67,7 @@ public abstract class Hologram<T extends Hologram<T>> {
     protected volatile Predicate<Player> viewCondition = player -> true;
 
     @Getter
-    protected boolean dead = true;
+    protected volatile boolean dead = true;
 
     @Getter
     @Accessors(chain = true)
@@ -326,11 +326,13 @@ public abstract class Hologram<T extends Hologram<T>> {
 
     protected void sendChanges(Runnable setters) {
         EntityMeta meta = this.entity.getEntityMeta();
-        meta.setNotifyAboutChanges(false);
-        try {
-            setters.run();
-        } finally {
-            meta.setNotifyAboutChanges(true);
+        synchronized (meta) {
+            meta.setNotifyAboutChanges(false);
+            try {
+                setters.run();
+            } finally {
+                meta.setNotifyAboutChanges(true);
+            }
         }
     }
 

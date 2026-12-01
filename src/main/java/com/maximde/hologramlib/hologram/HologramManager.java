@@ -410,18 +410,22 @@ public class HologramManager {
         cancelMotion(hologram);
         RunningMotion running = new RunningMotion(new MotionAnimation.Playback(hologram, motion), new AtomicBoolean());
         hologramMotions.put(hologram, running);
-        BukkitTasks.runTaskLater(() -> stepMotion(hologram, running), 1L);
+        BukkitTasks.runTaskLaterAsyncShared(() -> stepMotion(hologram, running), 1L);
     }
 
-    // one task per keyframe instead of one per tick, the client does everything in between
+    // One task per keyframe instead of one per tick, the client does everything in between. A keyframe is only a
+    // packet, so it does not need the server thread.
     private void stepMotion(Hologram<?> hologram, RunningMotion running) {
-        if (running.stopped().get()) return;
-        int ticksToNext = running.playback().next();
+        int ticksToNext;
+        synchronized (running) {
+            if (running.stopped().get()) return;
+            ticksToNext = running.playback().next();
+        }
         if (ticksToNext < 0) {
             hologramMotions.remove(hologram, running);
             return;
         }
-        BukkitTasks.runTaskLater(() -> stepMotion(hologram, running), ticksToNext);
+        BukkitTasks.runTaskLaterAsyncShared(() -> stepMotion(hologram, running), ticksToNext);
     }
 
     /**
@@ -437,7 +441,11 @@ public class HologramManager {
 
     private RunningMotion stopMotion(Hologram<?> hologram) {
         RunningMotion running = hologramMotions.remove(hologram);
-        if (running != null) running.stopped().set(true);
+        if (running != null) {
+            synchronized (running) {
+                running.stopped().set(true);
+            }
+        }
         return running;
     }
 
@@ -456,7 +464,7 @@ public class HologramManager {
         AtomicInteger frame = new AtomicInteger();
         // an animation plays the same frames over and over, so each one is parsed only the first time it comes up
         Map<String, Component> parsed = new HashMap<>();
-        return BukkitTasks.runTaskTimer(() -> {
+        return BukkitTasks.runTaskTimerAsyncShared(() -> {
             List<String> frames = textAnimation.getTextFrames();
             if (frames.isEmpty()) return;
             // frames were replaced while playing, the old ones must not pile up

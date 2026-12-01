@@ -38,8 +38,8 @@ public class TextHologram extends Hologram<TextHologram> {
     public static final int TEXT_DISPLAY_META_INDEX = 15;
 
     @Getter
-    protected String rawText = "";
-    protected Component text = Component.text("");
+    protected volatile String rawText = "";
+    protected volatile Component text = Component.text("");
 
     @Setter @Getter @Accessors(chain = true)
     private boolean shadow = true;
