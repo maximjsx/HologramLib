@@ -2,8 +2,11 @@ package com.maximde.hologramlib.command;
 
 import com.maximde.hologramlib.HologramLib;
 import com.maximde.hologramlib.hologram.HologramManager;
+import com.maximde.hologramlib.hologram.custom.ImageHologram;
 import com.maximde.hologramlib.persistence.ClickAction;
 import com.maximde.hologramlib.persistence.HologramData;
+import com.maximde.hologramlib.persistence.ImageContent;
+import com.maximde.hologramlib.persistence.ImageStore;
 import com.maximde.hologramlib.persistence.PersistentHolograms;
 import com.maximde.hologramlib.persistence.importer.HologramImporter;
 import com.maximde.hologramlib.utils.BukkitTasks;
@@ -62,12 +65,14 @@ public final class HologramCommand implements TabExecutor {
     private static final Map<HologramData.Type, String> CREATE_USAGES = Map.of(
             HologramData.Type.TEXT, "create <id> text <text>",
             HologramData.Type.ITEM, "create <id> item [item]",
-            HologramData.Type.BLOCK, "create <id> block <block>");
+            HologramData.Type.BLOCK, "create <id> block <block>",
+            HologramData.Type.IMAGE, "create <id> image <text|map> <file|link> [pixels]");
     // Accepted but not suggested, text is the old name of content.
     private static final Map<String, String> ALIASES = Map.of("text", "content");
     private static final String NEW_ID = "hologram";
     private static final String COPY_SUFFIX = "_copy";
     private static final double DEFAULT_NEAR_RADIUS = 20;
+    private static final float DEFAULT_IMAGE_WIDTH = 3;
     private static final int LIST_PAGE_SIZE = 50;
     private static final int MAX_SUGGESTIONS = 100;
 
@@ -202,10 +207,15 @@ public final class HologramCommand implements TabExecutor {
         Player player = (Player) sender;
         String id = requireFreeId(call.arg(1));
         HologramData.Type type = Arguments.option(HologramData.Type.class, call.arg(2));
+        if (type == HologramData.Type.IMAGE) {
+            createImage(player, call, id);
+            return;
+        }
         String content = switch (type) {
             case TEXT -> Arguments.text(call.args(), 3);
             case ITEM -> call.length() > 3 ? call.arg(3) : heldItem(player);
             case BLOCK -> Arguments.require(call.args(), 3, Message.MISSING_BLOCK);
+            case IMAGE -> throw new IllegalStateException();
         };
         save(HologramData.create(id, type, player.getLocation(), content));
         messages.send(sender, Message.CREATED, unparsed("id", id));
@@ -342,6 +352,48 @@ public final class HologramCommand implements TabExecutor {
                 });
     }
 
+    private void createImage(Player player, Call call, String id) {
+        ImageHologram.Mode mode = Arguments.option(ImageHologram.Mode.class, Arguments.require(call.args(), 3, Message.MISSING_IMAGE));
+        String source = Arguments.require(call.args(), 4, Message.MISSING_IMAGE);
+        int pixels = call.length() > 5 ? Math.max(1, Math.round(Arguments.positive(call.arg(5)))) : ImageHologram.DEFAULT_RESOLUTION;
+        String content = new ImageContent(mode, pixels, source).format();
+        Location location = inFrontOf(player);
+        ImageStore images = holograms.images();
+
+        messages.send(player, Message.IMAGE_LOADING, unparsed("source", source));
+        images.submit(() -> {
+            try {
+                images.load(source, true);
+            } catch (Throwable failed) {
+                // also an Error like running out of memory, the picture is refused and the server goes on
+                String reason = ImageStore.reason(failed);
+                BukkitTasks.runTask(() -> messages.send(player, Message.IMAGE_FAILED, unparsed("reason", reason)));
+                return;
+            }
+            BukkitTasks.runTask(() -> {
+                try {
+                    requireFreeId(id);
+                    save(HologramData.create(id, HologramData.Type.IMAGE, location, content)
+                            .withScale(HologramData.Scale.uniform(DEFAULT_IMAGE_WIDTH)));
+                } catch (CommandFailure failure) {
+                    messages.send(player, failure.getReply(), failure.getPlaceholders());
+                    return;
+                }
+                messages.send(player, Message.CREATED, unparsed("id", id));
+                sendEditButtons(player, call.label(), id);
+            });
+        });
+    }
+
+    private static Location inFrontOf(Player player) {
+        Location eyes = player.getEyeLocation();
+        Location location = eyes.clone().add(eyes.getDirection().setY(0).normalize().multiply(3));
+        location.setY(eyes.getY() - 1);
+        location.setYaw(eyes.getYaw() + 180);
+        location.setPitch(0);
+        return location;
+    }
+
     private void demo(CommandSender sender, Call call) {
         if (call.length() > 1 && call.arg(1).equalsIgnoreCase("clear")) {
             demo.clear();
@@ -425,10 +477,19 @@ public final class HologramCommand implements TabExecutor {
                 case "text" -> List.of("<text>");
                 case "item" -> materials(Material::isItem, args[3]);
                 case "block" -> materials(Material::isBlock, args[3]);
+                case "image" -> lowerNames(ImageHologram.Mode.values());
                 default -> List.of();
             };
+            case 4 -> args[2].equalsIgnoreCase("image") ? imageSources() : List.of();
+            case 5 -> args[2].equalsIgnoreCase("image") ? List.of("<pixels>", "32", "64", "128", "256") : List.of();
             default -> List.of();
         };
+    }
+
+    private List<String> imageSources() {
+        List<String> sources = new ArrayList<>(List.of("https://"));
+        sources.addAll(holograms.images().fileNames());
+        return sources;
     }
 
     private List<String> completeAction(int position, String[] args) {
@@ -445,6 +506,7 @@ public final class HologramCommand implements TabExecutor {
             case TEXT -> List.of(displayContent(data.content()));
             case ITEM -> withCurrent(data.content(), materials(Material::isItem, args[2]));
             case BLOCK -> withCurrent(data.content(), materials(Material::isBlock, args[2]));
+            case IMAGE -> List.of(data.content());
         };
     }
 

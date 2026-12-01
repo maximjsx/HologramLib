@@ -4,6 +4,7 @@ import com.maximde.hologramlib.hologram.custom.LeaderboardHologram;
 import com.maximde.hologramlib.hologram.custom.PagedLeaderboard;
 import com.maximde.hologramlib.hologram.custom.TextLeaderboard;
 import com.maximde.hologramlib.hologram.custom.SwitchableLeaderboard;
+import com.maximde.hologramlib.listener.PerPlayerTextListener;
 import com.maximde.hologramlib.utils.BukkitTasks;
 import com.maximde.hologramlib.utils.MiniMessage;
 import com.maximde.hologramlib.utils.TaskHandle;
@@ -266,6 +267,17 @@ public class HologramManager {
 
     public boolean hologramExists(Hologram<?> hologram) {
         return hologramsMap.containsValue(hologram);
+    }
+
+    /**
+     * Parses the texts of all text holograms again, for when ItemsAdder has loaded its font images.
+     */
+    @ApiStatus.Internal
+    public void fontImagesChanged() {
+        PerPlayerTextListener.clearParsedTexts();
+        for (Hologram<?> hologram : hologramsMap.values()) {
+            if (hologram instanceof TextHologram text) text.fontImagesChanged();
+        }
     }
 
     public List<Hologram<?>> getHolograms() {

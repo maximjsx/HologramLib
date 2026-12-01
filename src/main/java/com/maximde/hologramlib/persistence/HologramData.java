@@ -8,7 +8,9 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 /**
- * @param content MiniMessage text, item key like {@code diamond} or block state like {@code oak_stairs[facing=east]}
+ * @param content MiniMessage text, item key like {@code diamond}, block state like {@code oak_stairs[facing=east]}
+ *                or a picture as {@link ImageContent} writes it, like {@code text:64:logo.png}
+ * @param scale   of a picture only x counts, it is how many blocks wide the picture is
  * @param backgroundColor ARGB, null for the client's default
  * @param viewPermission null shows it to everyone
  */
@@ -31,7 +33,7 @@ public record HologramData(
         List<ClickAction> actions
 ) {
 
-    public enum Type { TEXT, ITEM, BLOCK }
+    public enum Type { TEXT, ITEM, BLOCK, IMAGE }
 
     public record Scale(float x, float y, float z) {
 

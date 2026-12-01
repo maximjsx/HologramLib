@@ -42,6 +42,10 @@ public enum Message {
     IMPORT_NOTHING_FOUND,
     IMPORT_FAILED,
 
+    MISSING_IMAGE,
+    IMAGE_LOADING,
+    IMAGE_FAILED,
+
     DEMO_STARTED,
     DEMO_CLEARED,
 

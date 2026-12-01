@@ -99,6 +99,13 @@ public class PerPlayerTextListener implements PacketListener {
         event.markForReEncode(true);
     }
 
+    /**
+     * Forgets the parsed texts, for when the same text parses to something else now.
+     */
+    public static void clearParsedTexts() {
+        PARSED_TEXTS.clear();
+    }
+
     private static Component parse(TextHologram hologram, String text) {
         Component cached = PARSED_TEXTS.get(text);
         if (cached != null) return cached;
