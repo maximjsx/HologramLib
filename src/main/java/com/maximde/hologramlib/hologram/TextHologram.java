@@ -285,6 +285,7 @@ public class TextHologram extends Hologram<TextHologram> {
      */
     public TextHologram updateText() {
         TextDisplayMeta meta = (TextDisplayMeta) super.entity.getEntityMeta();
+        if (!hasPerPlayerText() && meta.getText() == this.text) return this;
         sendChanges(() -> meta.setText(this.text));
         return this;
     }

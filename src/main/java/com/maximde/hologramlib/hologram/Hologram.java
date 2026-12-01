@@ -7,6 +7,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSe
 import com.maximde.hologramlib.HologramLib;
 import com.maximde.hologramlib.utils.BukkitTasks;
 import com.maximde.hologramlib.utils.PlayerPositions;
+import com.maximde.hologramlib.utils.SleepableTask;
 import com.maximde.hologramlib.utils.TaskHandle;
 import com.maximde.hologramlib.utils.Vector3F;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
@@ -136,6 +137,25 @@ public abstract class Hologram<T extends Hologram<T>> {
 
     protected WrapperEntity entity;
 
+    private volatile int changes;
+
+    // A subclass of another plugin may do anything in onUpdateTick, it keeps getting every run.
+    private static final ClassValue<Boolean> RESTS_WITHOUT_VIEWERS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> current = type; current != null && current != Hologram.class; current = current.getSuperclass()) {
+                try {
+                    current.getDeclaredMethod("onUpdateTick");
+                    return current.getPackageName().equals(Hologram.class.getPackageName());
+                } catch (NoSuchMethodException ignored) {
+                }
+            }
+            return true;
+        }
+    };
+
+    private final boolean restsWithoutViewers = RESTS_WITHOUT_VIEWERS.get(getClass());
+
     protected @Nullable Integer attachedEntityId;
 
     // looked up once on attach, the viewer task would search every online player on each run otherwise
@@ -174,7 +194,44 @@ public abstract class Hologram<T extends Hologram<T>> {
     private void startRunnable() {
         if (task != null && !task.isCancelled()) return;
         // spread out, thousands of holograms spawned in one tick would check their viewers in the same tick forever
-        task = BukkitTasks.runTaskTimerSpread(this::onUpdateTick, updateTaskPeriod);
+        task = BukkitTasks.runTaskTimerSpread(this::runUpdateTick, updateTaskPeriod);
+    }
+
+    private void runUpdateTick() {
+        int before = this.changes;
+        onUpdateTick();
+        rest(before);
+    }
+
+    /**
+     * Puts the viewer task to sleep while nobody sees this and no player is close enough to. On a big server that
+     * is nearly every hologram, and their checks were what the task spent its time on.
+     */
+    private void rest(int changesBefore) {
+        if (!(this.task instanceof SleepableTask sleepable) || this.dead || !this.restsWithoutViewers || !this.entity.getViewers().isEmpty()) return;
+        double reach;
+        if (this.renderMode == RenderMode.VIEWER_LIST) {
+            if (this.attachedEntityId != null) return;
+            reach = -1;
+        } else {
+            reach = this.renderMode == RenderMode.NONE ? -1 : this.maxPlayerRenderDistanceSquared;
+        }
+        Location at = this.location;
+        World world = at == null ? null : at.getWorld();
+        if (world == null) return;
+        sleepable.sleepUntilNear(world.getUID(), at.getX(), at.getY(), at.getZ(), reach);
+        // something changed while the check ran, on another thread
+        if (this.changes != changesBefore) sleepable.wake();
+    }
+
+    /**
+     * Has to follow everything a sleeping viewer task would otherwise miss: a new place, reach, render mode or a
+     * viewer added by hand.
+     */
+    @SuppressWarnings("NonAtomicOperationOnVolatileField")
+    private void viewersMayChange() {
+        this.changes++;
+        if (this.task instanceof SleepableTask sleepable) sleepable.wake();
     }
 
     protected void onUpdateTick() {
@@ -203,6 +260,7 @@ public abstract class Hologram<T extends Hologram<T>> {
 
     private void setLocation(Location location) {
         this.location = location;
+        viewersMayChange();
     }
 
     /**
@@ -287,6 +345,7 @@ public abstract class Hologram<T extends Hologram<T>> {
                 }
             }
             this.renderMode = newRenderMode;
+            viewersMayChange();
             updateAffectedPlayers(false);
         });
         return self();
@@ -318,6 +377,7 @@ public abstract class Hologram<T extends Hologram<T>> {
 
     public T teleport(Location newLocation) {
         this.location = newLocation;
+        viewersMayChange();
         this.entity.teleport(SpigotConversionUtil.fromBukkitLocation(newLocation));
         if (this.interactionBox != null) this.interactionBox.teleport(newLocation);
         return self();
@@ -414,6 +474,7 @@ public abstract class Hologram<T extends Hologram<T>> {
         this.entity.spawn(SpigotConversionUtil.fromBukkitLocation(this.location));
         this.dead = false;
         startRunnable();
+        viewersMayChange();
         if (this.interactionBox != null) this.interactionBox.teleport(location);
     }
 
@@ -466,6 +527,7 @@ public abstract class Hologram<T extends Hologram<T>> {
         attachedEntityId = entityId;
         attachedPlayer = getPlayerByEntityId(entityId);
         PassengerManager.attach(entityId, this.entityID);
+        viewersMayChange();
 
         if (renderMode == RenderMode.NOT_ATTACHED_PLAYER) {
             Player attachedPlayer = attachedPlayer();
@@ -495,6 +557,7 @@ public abstract class Hologram<T extends Hologram<T>> {
             BukkitTasks.runTaskAsync(() -> this.entity.sendPacketsToViewers(detachPacket));
             attachedEntityId = null;
             attachedPlayer = null;
+            viewersMayChange();
         }
     }
 
@@ -590,6 +653,7 @@ public abstract class Hologram<T extends Hologram<T>> {
 
     public T setMaxPlayerRenderDistanceSquared(double maxPlayerRenderDistanceSquared) {
         this.maxPlayerRenderDistanceSquared = maxPlayerRenderDistanceSquared;
+        viewersMayChange();
         return self();
     }
 
@@ -635,7 +699,7 @@ public abstract class Hologram<T extends Hologram<T>> {
         ));
 
         Vector3f eulerRadians = new Vector3f();
-        combined.getEulerAnglesXYZ(eulerRadians);
+        combined.getEulerAnglesYXZ(eulerRadians);
 
         eulerRadians.x = (float) Math.toDegrees(eulerRadians.x);
         eulerRadians.y = (float) Math.toDegrees(eulerRadians.y);
@@ -783,6 +847,7 @@ public abstract class Hologram<T extends Hologram<T>> {
     public T addViewer(Player player) {
         if(this.entity.hasViewer(player.getUniqueId())) return self();
         this.entity.addViewer(player.getUniqueId());
+        viewersMayChange();
         if (attachedEntityId != null)
             sendPacket(new WrapperPlayServerSetPassengers(
                             attachedEntityId, addElement(PassengerManager.getPassengers(attachedEntityId), this.entityID)),

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.logging.Level;
 
 /**
@@ -35,8 +36,18 @@ final class SpreadTimer {
     }
 
     private static void run() {
+        UUID world = null;
+        PlayerPositions.Snapshot positions = null;
         for (Entry entry : due()) {
             if (entry.cancelled) continue;
+            if (entry.asleep) {
+                if (entry.reach < 0) continue;
+                if (entry.world != world) {
+                    world = entry.world;
+                    positions = PlayerPositions.of(world);
+                }
+                if (!positions.anyWithin(entry.x, entry.y, entry.z, entry.reach)) continue;
+            }
             try {
                 entry.runnable.run();
             } catch (Exception exception) {
@@ -53,15 +64,33 @@ final class SpreadTimer {
         return due;
     }
 
-    private static final class Entry implements TaskHandle {
+    private static final class Entry implements SleepableTask {
 
         private final Runnable runnable;
         private volatile boolean cancelled;
         private Wheel wheel;
         private int slot;
+        private UUID world;
+        private double x, y, z, reach;
+        private volatile boolean asleep;
 
         private Entry(Runnable runnable) {
             this.runnable = runnable;
+        }
+
+        @Override
+        public void sleepUntilNear(UUID world, double x, double y, double z, double distanceSquared) {
+            this.world = world;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.reach = distanceSquared;
+            this.asleep = true;
+        }
+
+        @Override
+        public void wake() {
+            this.asleep = false;
         }
 
         @Override

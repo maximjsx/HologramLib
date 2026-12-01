@@ -8,6 +8,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSe
 import com.maximde.hologramlib.HologramLib;
 import com.maximde.hologramlib.utils.BukkitTasks;
 import com.maximde.hologramlib.utils.PlayerPositions;
+import com.maximde.hologramlib.utils.SleepableTask;
 import com.maximde.hologramlib.utils.TaskHandle;
 import com.maximde.hologramlib.utils.Vector3F;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
@@ -86,6 +87,8 @@ public class InteractionBox {
 
     protected WrapperEntity entity;
 
+    private volatile int changes;
+
     protected @Nullable Integer attachedEntityId;
 
     // looked up once on attach, the viewer task would search every online player on each run otherwise
@@ -147,7 +150,45 @@ public class InteractionBox {
     // started on spawn, a box that is never spawned or removed would keep its task forever
     private void startRunnable() {
         if (task != null && !task.isCancelled()) return;
-        task = BukkitTasks.runTaskTimerSpread(() -> updateAffectedPlayers(true), updateTaskPeriod);
+        task = BukkitTasks.runTaskTimerSpread(this::runUpdateTick, updateTaskPeriod);
+    }
+
+    private void runUpdateTick() {
+        int before = this.changes;
+        updateAffectedPlayers(true);
+        rest(before);
+    }
+
+    /**
+     * Puts the viewer task to sleep while nobody sees this and no player is close enough to. On a big server that
+     * is nearly every hologram, and their checks were what the task spent its time on.
+     */
+    private void rest(int changesBefore) {
+        if (!(this.task instanceof SleepableTask sleepable) || this.dead || !this.entity.getViewers().isEmpty()) return;
+        double reach;
+        if (this.renderMode == RenderMode.VIEWER_LIST) {
+            // follows the entity it rides on every run
+            if (this.attachedEntityId != null) return;
+            reach = -1;
+        } else {
+            reach = this.renderMode == RenderMode.NONE ? -1 : this.maxPlayerRenderDistanceSquared;
+        }
+        Location at = this.location;
+        World world = at == null ? null : at.getWorld();
+        if (world == null) return;
+        sleepable.sleepUntilNear(world.getUID(), at.getX(), at.getY(), at.getZ(), reach);
+        // something changed while the check ran, on another thread
+        if (this.changes != changesBefore) sleepable.wake();
+    }
+
+    /**
+     * Has to follow everything a sleeping viewer task would otherwise miss: a new place, reach, render mode or a
+     * viewer added by hand.
+     */
+    @SuppressWarnings("NonAtomicOperationOnVolatileField") // only has to differ from what the task read
+    private void viewersMayChange() {
+        this.changes++;
+        if (this.task instanceof SleepableTask sleepable) sleepable.wake();
     }
 
     private class InternalSetters implements Internal {
@@ -171,6 +212,7 @@ public class InteractionBox {
 
     private void setLocation(Location location) {
         this.location = location;
+        viewersMayChange();
     }
 
     public void show(Player player) {
@@ -275,6 +317,7 @@ public class InteractionBox {
 
     public InteractionBox teleport(Location newLocation) {
         this.location = newLocation;
+        viewersMayChange();
         this.entity.teleport(SpigotConversionUtil.fromBukkitLocation(newLocation));
         return this;
     }
@@ -370,6 +413,7 @@ public class InteractionBox {
         this.entity.spawn(SpigotConversionUtil.fromBukkitLocation(this.location));
         this.dead = false;
         startRunnable();
+        viewersMayChange();
     }
 
     private void spawn(Location location) {
@@ -423,6 +467,7 @@ public class InteractionBox {
         attachedEntityId = entityId;
         attachedPlayer = getPlayerByEntityId(entityId);
         PassengerManager.attach(entityId, this.entityID);
+        viewersMayChange();
 
         if (renderMode == RenderMode.NOT_ATTACHED_PLAYER) {
             Player attachedPlayer = attachedPlayer();
@@ -453,6 +498,7 @@ public class InteractionBox {
             BukkitTasks.runTaskAsync(() -> this.entity.sendPacketsToViewers(detachPacket));
             attachedEntityId = null;
             attachedPlayer = null;
+            viewersMayChange();
         }
     }
 
@@ -505,6 +551,7 @@ public class InteractionBox {
 
     public InteractionBox setMaxPlayerRenderDistanceSquared(double maxPlayerRenderDistanceSquared) {
         this.maxPlayerRenderDistanceSquared = maxPlayerRenderDistanceSquared;
+        viewersMayChange();
         return this;
     }
 
@@ -539,6 +586,7 @@ public class InteractionBox {
         // The viewer task adds every player again each run, the passenger packet must only go to new viewers.
         if (this.entity.hasViewer(player.getUniqueId())) return this;
         this.entity.addViewer(player.getUniqueId());
+        viewersMayChange();
         if (attachedEntityId != null)
             sendPacket(new WrapperPlayServerSetPassengers(
                             attachedEntityId, addElement(PassengerManager.getPassengers(attachedEntityId), this.entityID)),

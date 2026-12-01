@@ -1,5 +1,6 @@
 package com.maximde.hologramlib.utils;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -28,7 +29,19 @@ public final class PlayerPositions {
             double dz = z[index] - to.getZ();
             return dx * dx + dy * dy + dz * dz;
         }
+
+        public boolean anyWithin(double px, double py, double pz, double distanceSquared) {
+            for (int index = 0; index < players.length; index++) {
+                double dx = x[index] - px;
+                double dy = y[index] - py;
+                double dz = z[index] - pz;
+                if (dx * dx + dy * dy + dz * dz <= distanceSquared) return true;
+            }
+            return false;
+        }
     }
+
+    private static final Snapshot NOBODY = new Snapshot(new Player[0], new double[0], new double[0], new double[0]);
 
     // by world id, a world as key would keep an unloaded one alive
     private static final Map<UUID, Snapshot> snapshots = new ConcurrentHashMap<>();
@@ -44,6 +57,16 @@ public final class PlayerPositions {
     public static Snapshot of(World world) {
         startClearing();
         return snapshots.computeIfAbsent(world.getUID(), id -> take(world));
+    }
+
+    /**
+     * Like {@link #of(World)} by the world's id, with nobody in a world that is not loaded.
+     */
+    public static Snapshot of(UUID worldId) {
+        Snapshot snapshot = snapshots.get(worldId);
+        if (snapshot != null) return snapshot;
+        World world = Bukkit.getWorld(worldId);
+        return world == null ? NOBODY : of(world);
     }
 
     /**
