@@ -173,7 +173,8 @@ public abstract class Hologram<T extends Hologram<T>> {
 
     private void startRunnable() {
         if (task != null && !task.isCancelled()) return;
-        task = BukkitTasks.runTaskTimer(this::onUpdateTick, 20L, updateTaskPeriod);
+        // spread out, thousands of holograms spawned in one tick would check their viewers in the same tick forever
+        task = BukkitTasks.runTaskTimerSpread(this::onUpdateTick, updateTaskPeriod);
     }
 
     protected void onUpdateTick() {
@@ -212,6 +213,13 @@ public abstract class Hologram<T extends Hologram<T>> {
         this.updateAffectedPlayers(false);
         sendChanges(this::applyMeta);
         return self();
+    }
+
+    // The manager's first update. Holograms spawned in the same tick share the player positions, each looking up
+    // every player again is what made spawning thousands at once slow.
+    void updateAfterSpawn() {
+        this.updateAffectedPlayers(true);
+        sendChanges(this::applyMeta);
     }
 
     /**
@@ -371,7 +379,9 @@ public abstract class Hologram<T extends Hologram<T>> {
         if (world != null &&  (this.renderMode == RenderMode.ALL || this.renderMode == RenderMode.NEARBY || this.renderMode == RenderMode.NOT_ATTACHED_PLAYER)) {
             PlayerPositions.Snapshot inWorld = sharedPositions ? PlayerPositions.of(world) : PlayerPositions.take(world);
             Player hiddenFrom = this.renderMode == RenderMode.NOT_ATTACHED_PLAYER ? attachedPlayer() : null;
-            Set<UUID> viewersToRemove = new HashSet<>(this.entity.getViewers());
+            // most holograms of a big server have nobody close, they skip the copy
+            Set<UUID> viewers = this.entity.getViewers();
+            Set<UUID> viewersToRemove = viewers.isEmpty() ? null : new HashSet<>(viewers);
 
             for (int index = 0; index < inWorld.size(); index++) {
                 // the distance comes first, it is the cheapest check and sorts out most players
@@ -379,11 +389,12 @@ public abstract class Hologram<T extends Hologram<T>> {
                 Player player = inWorld.players()[index];
                 if (!player.isOnline() || player.equals(hiddenFrom)) continue;
                 if (this.blacklistedViewers.contains(player) || !this.viewCondition.test(player)) continue;
-                viewersToRemove.remove(player.getUniqueId());
+                if (viewersToRemove != null) viewersToRemove.remove(player.getUniqueId());
                 this.addViewer(player);
             }
 
-            viewersToRemove.forEach(this.entity::removeViewer);
+            if (viewersToRemove != null) viewersToRemove.forEach(this.entity::removeViewer);
+            if (this.interactionBox != null) this.interactionBox.followOwner();
         }
     }
 

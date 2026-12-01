@@ -35,13 +35,30 @@ public final class PersistentHolograms implements Listener {
     private final Map<String, HologramData> saved = new ConcurrentSkipListMap<>();
     private final Map<String, Hologram<?>> spawned = new ConcurrentHashMap<>();
 
+    // Until the file was read, saved does not hold what is in it and writing would wipe the holograms it has.
+    private volatile boolean loaded;
+    private volatile boolean loadFailed;
+    private boolean unsaved;
+
     public void load() {
         store.load()
-                .thenAccept(loaded -> BukkitTasks.runTask(() -> show(loaded)))
+                .thenAccept(fromFile -> BukkitTasks.runTask(() -> {
+                    try {
+                        show(fromFile);
+                    } catch (RuntimeException error) {
+                        loadFailed(error);
+                    }
+                }))
                 .exceptionally(error -> {
-                    logger.log(Level.SEVERE, "Could not load the saved holograms", error);
+                    loadFailed(error);
                     return null;
                 });
+    }
+
+    private void loadFailed(Throwable error) {
+        loadFailed = true;
+        logger.log(Level.SEVERE, "Could not load the saved holograms. Nothing is written to holograms.yml "
+                + "until the next start, so the file stays as it is. Changes made until then are lost.", error);
     }
 
     public Collection<HologramData> all() {
@@ -69,7 +86,7 @@ public final class PersistentHolograms implements Listener {
     public synchronized boolean put(HologramData data) {
         if (!HologramContent.isValid(data)) return false;
         replace(data);
-        store.save(saved.values());
+        save();
         return true;
     }
 
@@ -79,19 +96,19 @@ public final class PersistentHolograms implements Listener {
     public synchronized int putAll(Collection<HologramData> holograms) {
         List<HologramData> valid = holograms.stream().filter(HologramContent::isValid).toList();
         valid.forEach(this::replace);
-        store.save(saved.values());
+        save();
         return valid.size();
     }
 
     public synchronized boolean delete(String id) {
         if (saved.remove(id) == null) return false;
         despawn(id);
-        store.save(saved.values());
+        save();
         return true;
     }
 
     public synchronized void shutdown() {
-        store.save(saved.values());
+        save();
         store.close();
         List.copyOf(spawned.keySet()).forEach(this::despawn);
     }
@@ -112,10 +129,26 @@ public final class PersistentHolograms implements Listener {
         return saved.values().stream().filter(data -> data.world().equals(world.getName()));
     }
 
-    private void show(List<HologramData> loaded) {
-        loaded.forEach(data -> saved.put(data.id(), data));
-        loaded.forEach(this::spawn);
-        logger.info("Loaded " + loaded.size() + " saved holograms");
+    private synchronized void show(List<HologramData> fromFile) {
+        // a hologram that was put while the file was read is newer than the one in the file
+        List<HologramData> fresh = fromFile.stream().filter(data -> saved.putIfAbsent(data.id(), data) == null).toList();
+        fresh.forEach(this::spawn);
+        loaded = true;
+        if (unsaved) save();
+        logger.info("Loaded " + fresh.size() + " saved holograms");
+    }
+
+    private void save() {
+        if (loadFailed) {
+            logger.warning("Not saving the holograms, holograms.yml could not be loaded on this start");
+            return;
+        }
+        if (!loaded) {
+            unsaved = true;
+            return;
+        }
+        unsaved = false;
+        store.save(saved.values());
     }
 
     private void spawn(HologramData data) {

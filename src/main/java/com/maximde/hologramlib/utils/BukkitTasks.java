@@ -9,6 +9,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicLong;
 
 public final class BukkitTasks {
 
@@ -17,6 +18,8 @@ public final class BukkitTasks {
 
     @Setter
     private static FoliaLib foliaLib;
+
+    private static final AtomicLong SPREAD = new AtomicLong();
 
     private BukkitTasks() {
 
@@ -111,6 +114,18 @@ public final class BukkitTasks {
         };
         bukkitRunnable.runTaskTimer(plugin, delay, period);
         return createTaskHandle(bukkitRunnable);
+    }
+
+    /**
+     * A timer whose first run is spread over the period, so tasks started in the same tick with the same period do
+     * not all run in the same tick from then on. For the many small tasks of the same kind, like the viewer checks.
+     * They share one scheduler task, see {@link SpreadTimer}.
+     */
+    public static TaskHandle runTaskTimerSpread(Runnable runnable, long period) {
+        long safePeriod = Math.max(1L, period);
+        if (safePeriod <= SpreadTimer.LONGEST_PERIOD) return SpreadTimer.add(runnable, safePeriod);
+        long delay = 1L + Math.floorMod(SPREAD.getAndIncrement(), safePeriod);
+        return runTaskTimer(runnable, delay, safePeriod);
     }
 
     public static TaskHandle runTaskTimerAsync(Runnable runnable, long delay, long period) {

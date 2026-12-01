@@ -25,7 +25,7 @@
    - [More Hologram Types](https://github.com/maximjsx/HologramLib/wiki/8.-More-Hologram-Types)  
 3. [Persistent Holograms and Commands](https://github.com/maximjsx/HologramLib/wiki/9.-Persistent-Holograms-and-Commands)
 
-<a href="https://github.com/maximjsx/HologramLib/releases/download/2.0.3/HologramLib-2.0.3.jar">
+<a href="https://github.com/maximjsx/HologramLib/releases/download/2.0.4/HologramLib-2.0.4.jar">
   <img width="200px" src="https://github.com/HologramLib/Addons/blob/main/download_jar.svg" alt="Download"/>
 </a>
 
@@ -81,7 +81,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("com.github.maximjsx:HologramLib:2.0.3")
+    compileOnly("com.github.maximjsx:HologramLib:2.0.4")
 }
 ```
 
@@ -94,7 +94,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'com.github.maximjsx:HologramLib:2.0.3'
+    compileOnly 'com.github.maximjsx:HologramLib:2.0.4'
 }
 ```
 
@@ -112,7 +112,7 @@ dependencies {
 <dependency>
     <groupId>com.github.maximjsx</groupId>
     <artifactId>HologramLib</artifactId>
-    <version>2.0.3</version>
+    <version>2.0.4</version>
     <scope>provided</scope>
 </dependency>
 ```
@@ -162,7 +162,7 @@ Permission `hologramlib.admin`, alias `/hl`.
 | `/hl create <id> <text\|item\|block> [content]` | Creates a saved hologram where you stand |
 | `/hl delete\|info\|tp\|movehere <id>` | Manage a hologram |
 | `/hl copy <id> <new id>` | Copies a hologram |
-| `/hl list`, `/hl near [radius]` | Lists all holograms or the ones close to you |
+| `/hl list [page]`, `/hl near [radius]` | Lists all holograms, 50 a page, or the ones close to you |
 | `/hl content\|scale\|billboard\|background\|shadow\|placeholders\|permission <id> <value>` | Edits a hologram |
 | `/hl action <id> add <type:data>`, `/hl action <id> clear` | Click actions: `message`, `command`, `console`, `sound`, `teleport`, `connect`, `permission`, e.g. `command:spawn` |
 | `/hl import <decentholograms\|fancyholograms\|holographicdisplays>` | Imports holograms from another plugin |

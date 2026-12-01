@@ -1,4 +1,4 @@
-# HologramLib 2.0.3
+# HologramLib 2.0.4
 
 > Packet-based hologram library and plugin for Paper, Purpur and Folia, Minecraft 1.19.4 to 26.3 (Folia from 1.20.1). Spigot is not supported. Requires PacketEvents 2.14.0+.
 > This file is a compact reference of the whole public API for AI assistants and tools. Full docs: https://github.com/maximjsx/HologramLib/wiki
@@ -20,10 +20,10 @@ Rules an assistant should follow when writing code with HologramLib:
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { compileOnly("com.github.maximjsx:HologramLib:2.0.3") }
+dependencies { compileOnly("com.github.maximjsx:HologramLib:2.0.4") }
 ```
 
-Maven: groupId `com.github.maximjsx`, artifactId `HologramLib`, version `2.0.3`, scope `provided`, repository `https://jitpack.io`.
+Maven: groupId `com.github.maximjsx`, artifactId `HologramLib`, version `2.0.4`, scope `provided`, repository `https://jitpack.io`.
 Add PacketEvents as `compileOnly` too when using its types (ItemStack, ItemTypes, WrappedBlockState).
 
 If shaded anyway: call `HologramLib.onLoad(this)` in onLoad(), never use Shadow `minimize()`, and call `HologramLib.enablePersistence()` in onEnable() for saved holograms.
@@ -212,7 +212,7 @@ manager.spawn(box, location);
 manager.getInteractionBox("id"); manager.getHologramOf(box); manager.removeInteractionBox("id");
 box.triggerInteraction(player);  // runs the callback as if clicked
 ```
-InteractionBox has the same viewer API as holograms: constructor `new InteractionBox(id, RenderMode, onInteract)`, `addViewer`, `removeViewer`, `getViewers`, `show`, `hide`, `addToViewerBlacklist`, `setViewCondition`, `attach(entityId)`, `attachToPlayer`, `detach`, `teleport`, `setUpdateTaskPeriod`, `setMaxPlayerRenderDistanceSquared`, `setWidth`, `setHeight`, `setSize(Vector3F)`, `getSize()`, `copy()`, `copy(id)`, `update()`.
+InteractionBox has the same viewer API as holograms: constructor `new InteractionBox(id, RenderMode, onInteract)`, `addViewer`, `removeViewer`, `getViewers`, `show`, `hide`, `addToViewerBlacklist`, `setViewCondition`, `attach(entityId)`, `attachToPlayer`, `detach`, `teleport`, `setUpdateTaskPeriod`, `setMaxPlayerRenderDistanceSquared`, `setWidth`, `setHeight`, `setSize(Vector3F)`, `getSize()`, `copy()`, `copy(id)`, `update()`. The box a hologram gets from `onInteract` takes over the hologram's viewers instead of working them out itself, unless it was given its own render mode, view condition or a shorter render distance.
 
 Event, fired before onInteract, cancelling skips the callback, called on the player's thread (region thread on Folia):
 ```java
@@ -437,7 +437,7 @@ PlaceholderAPIHook.isEnabled();                      // PlaceholderAPI detected
 
 ## Commands (permission hologramlib.admin, alias /hl)
 
-`create <id> text <text>` (`\n` = new line), `create <id> item [item]` (held item by default), `create <id> block <block>`, `content <id> <content>`, `info <id>`, `list`, `near [radius]`, `tp <id>`, `movehere <id>`, `copy <id> <new id>`, `delete <id>`, `scale <id> <scale|x y z>`, `billboard <id> <fixed|vertical|horizontal|center>`, `background <id> <#AARRGGBB|none>`, `shadow <id> <true|false>`, `placeholders <id> <true|false>`, `permission <id> <permission|none>`, `action <id> add <type:data>`, `action <id> clear`, `import <decentholograms|fancyholograms|holographicdisplays>`, `demo [clear]`, `help`.
+`create <id> text <text>` (`\n` = new line), `create <id> item [item]` (held item by default), `create <id> block <block>`, `content <id> <content>`, `info <id>`, `list [page]` (50 a page), `near [radius]`, `tp <id>`, `movehere <id>`, `copy <id> <new id>`, `delete <id>`, `scale <id> <scale|x y z>`, `billboard <id> <fixed|vertical|horizontal|center>`, `background <id> <#AARRGGBB|none>`, `shadow <id> <true|false>`, `placeholders <id> <true|false>`, `permission <id> <permission|none>`, `action <id> add <type:data>`, `action <id> clear`, `import <decentholograms|fancyholograms|holographicdisplays>`, `demo [clear]`, `help`.
 
 Click actions (run in order, `{player}` = player name):
 - `message:<MiniMessage>`
