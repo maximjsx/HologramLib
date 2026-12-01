@@ -120,6 +120,11 @@ final class SpreadTimer {
         }
 
         @Override
+        public boolean isAsleep() {
+            return this.sleep != null;
+        }
+
+        @Override
         public void cancel() {
             if (this.cancelled) return;
             this.cancelled = true;

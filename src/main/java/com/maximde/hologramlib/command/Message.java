@@ -48,7 +48,8 @@ public enum Message {
     LIST_HEADER,
     LIST_ENTRY,
     NEAR_HEADER,
-    INFO;
+    INFO,
+    STATS;
 
     private final String key = name().toLowerCase(Locale.ROOT).replace('_', '-');
 

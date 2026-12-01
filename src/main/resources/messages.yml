@@ -56,6 +56,14 @@ info: |-
   <gray>Background: <white><background></white>, shadow: <white><shadow></white>
   <gray>Permission: <white><permission></white>, placeholders: <white><placeholders></white>
   <gray>Actions: <white><actions></white>
+stats: |-
+  <gold>HologramLib</gold> <gray>(<white><saved></white> saved holograms)
+  <gray>Holograms: <white><holograms></white> (<white><text></white> text, <white><item></white> item, <white><block></white> block)
+  <gray>Viewer checks: <white><sleeping></white> asleep, <white><awake></white> awake
+  <gray>Seen right now: <white><watched></white> holograms, <white><viewers></white> viewers in total
+  <gray>Interaction boxes: <white><boxes></white> (<white><sleeping_boxes></white> asleep)
+  <gray>Playing: <white><animations></white> text animations, <white><motions></white> motions
+  <gray>Per-player text: <white><per_player></white> holograms
 help: |-
   <gold>HologramLib commands</gold> <gray>(<white>\<id></white> is the name you gave the hologram)
   <white>/<label> create \<id> text \<text></white> <gray>text hologram, <white>\n</white> starts a new line
@@ -65,6 +73,7 @@ help: |-
   <white>/<label> info \<id></white> <gray>shows every setting
   <white>/<label> list</white> <gray>all holograms
   <white>/<label> near [radius]</white> <gray>holograms close to you
+  <white>/<label> stats</white> <gray>how many holograms there are and how many are asleep
   <white>/<label> tp \<id></white> <gray>teleports you to it
   <white>/<label> movehere \<id></white> <gray>moves it to you
   <white>/<label> copy \<id> \<new id></white> <gray>copies it to where you stand

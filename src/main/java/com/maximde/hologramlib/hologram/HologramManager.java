@@ -39,6 +39,41 @@ public class HologramManager {
 
 
 
+    /**
+     * What the manager holds right now.
+     *
+     * @param sleeping         holograms whose viewer checks are paused, see {@link Hologram#isSleeping()}
+     * @param watched          holograms with at least one viewer
+     * @param viewers          viewers of all holograms together, a player counts once for every hologram they see
+     * @param perPlayerTexts   text holograms that can show viewers different texts
+     */
+    public record Stats(int holograms, int text, int item, int block, int sleeping, int watched, int viewers,
+                        int perPlayerTexts, int interactionBoxes, int sleepingInteractionBoxes, int textAnimations,
+                        int motions) {}
+
+    /**
+     * Counts every hologram once. Safe off the main thread, which is where to call it with many holograms.
+     */
+    public Stats stats() {
+        int holograms = 0, text = 0, item = 0, block = 0, sleeping = 0, watched = 0, viewers = 0;
+        for (Hologram<?> hologram : hologramsMap.values()) {
+            holograms++;
+            if (hologram instanceof TextHologram) text++;
+            else if (hologram instanceof ItemHologram) item++;
+            else if (hologram instanceof BlockHologram) block++;
+            if (hologram.isSleeping()) sleeping++;
+            int seenBy = hologram.getViewerUUIDs().size();
+            if (seenBy > 0) watched++;
+            viewers += seenBy;
+        }
+        int sleepingBoxes = 0;
+        for (InteractionBox box : interactionBoxesById.values()) {
+            if (box.isSleeping()) sleepingBoxes++;
+        }
+        return new Stats(holograms, text, item, block, sleeping, watched, viewers, Math.max(0, perPlayerTexts.get()),
+                interactionBoxesById.size(), sleepingBoxes, hologramAnimations.size(), hologramMotions.size());
+    }
+
     public interface Events {
         void onJoin(Player player);
         void onQuit(Player player);

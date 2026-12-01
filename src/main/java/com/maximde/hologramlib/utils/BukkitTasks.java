@@ -59,6 +59,19 @@ public final class BukkitTasks {
         runTask(runnable);
     }
 
+    /**
+     * Runs {@code runnable} where it may touch {@code entity}. Paper has one thread for everything, so that is right
+     * away on the calling thread. Folia gives every region its own, there the entity's scheduler runs it, in the
+     * order of the calls, or {@code gone} when the entity left before its turn.
+     */
+    public static void runForEntity(Entity entity, Runnable runnable, Runnable gone) {
+        if (foliaLib.isFolia()) {
+            foliaLib.getScheduler().runAtEntityWithFallback(entity, task -> runnable.run(), gone);
+            return;
+        }
+        runnable.run();
+    }
+
     public static CompletableFuture<Boolean> teleport(Entity entity, Location location) {
         return foliaLib.getScheduler().teleportAsync(entity, location);
     }

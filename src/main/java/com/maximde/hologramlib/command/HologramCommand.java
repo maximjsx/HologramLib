@@ -1,5 +1,7 @@
 package com.maximde.hologramlib.command;
 
+import com.maximde.hologramlib.HologramLib;
+import com.maximde.hologramlib.hologram.HologramManager;
 import com.maximde.hologramlib.persistence.ClickAction;
 import com.maximde.hologramlib.persistence.HologramData;
 import com.maximde.hologramlib.persistence.PersistentHolograms;
@@ -106,6 +108,7 @@ public final class HologramCommand implements TabExecutor {
         subcommands.put("info", new Subcommand("info <id>", 1, false, this::info, idThen(none())));
         subcommands.put("list", new Subcommand("list [page]", 0, false, this::list, Completer.NONE));
         subcommands.put("near", new Subcommand("near [radius]", 0, true, this::near, firstArg(() -> RADII)));
+        subcommands.put("stats", new Subcommand("stats", 0, false, this::stats, Completer.NONE));
         subcommands.put("tp", new Subcommand("tp <id>", 1, true, this::teleport, idThen(none())));
         subcommands.put("movehere", new Subcommand("movehere <id>", 1, true, this::moveHere, idThen(none())));
         subcommands.put("copy", new Subcommand("copy <id> <new id>", 2, true, this::copy,
@@ -245,6 +248,35 @@ public final class HologramCommand implements TabExecutor {
                 .toList();
         messages.send(sender, Message.NEAR_HEADER, unparsed("count", String.valueOf(near.size())), unparsed("radius", format(radius)));
         near.stream().limit(LIST_PAGE_SIZE).forEach(data -> sendEntry(sender, data));
+    }
+
+    // counted off the main thread, tens of thousands of holograms are a lot to walk through in a tick
+    private void stats(CommandSender sender, Call call) {
+        HologramManager manager = HologramLib.getManager().orElse(null);
+        if (manager == null) return;
+        int saved = holograms.all().size();
+        BukkitTasks.runTaskAsync(() -> {
+            HologramManager.Stats stats = manager.stats();
+            BukkitTasks.runTask(() -> messages.send(sender, Message.STATS,
+                    count("saved", saved),
+                    count("holograms", stats.holograms()),
+                    count("text", stats.text()),
+                    count("item", stats.item()),
+                    count("block", stats.block()),
+                    count("sleeping", stats.sleeping()),
+                    count("awake", stats.holograms() - stats.sleeping()),
+                    count("watched", stats.watched()),
+                    count("viewers", stats.viewers()),
+                    count("boxes", stats.interactionBoxes()),
+                    count("sleeping_boxes", stats.sleepingInteractionBoxes()),
+                    count("animations", stats.textAnimations()),
+                    count("motions", stats.motions()),
+                    count("per_player", stats.perPlayerTexts())));
+        });
+    }
+
+    private static TagResolver count(String name, int value) {
+        return unparsed(name, String.valueOf(value));
     }
 
     private void teleport(CommandSender sender, Call call) {

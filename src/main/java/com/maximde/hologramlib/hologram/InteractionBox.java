@@ -595,6 +595,13 @@ public class InteractionBox {
         return this;
     }
 
+    /**
+     * Whether the viewer checks are paused, see {@link Hologram#isSleeping()}.
+     */
+    public boolean isSleeping() {
+        return this.task instanceof SleepableTask sleepable && sleepable.isAsleep();
+    }
+
     public InteractionBox removeViewer(Player player) {
         this.entity.removeViewer(player.getUniqueId());
         return this;

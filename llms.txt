@@ -155,6 +155,7 @@ manager.remove(hologram); manager.remove("id"); manager.removeAll();
 manager.hologramExists("id"); manager.hologramExists(hologram);
 manager.getHologram("id");               // Optional<Hologram<?>>
 manager.getHologramByEntityId(entityId); // Optional
+manager.stats(); // HologramManager.Stats: holograms, text, item, block, sleeping, watched, viewers, perPlayerTexts, interactionBoxes, sleepingInteractionBoxes, textAnimations, motions. Counts every hologram, call it off the main thread with many
 manager.getHolograms(); manager.getHologramIds();
 manager.ifHologramExists("id", hologram -> ...);
 manager.updateHologramIfExists("id", hologram -> ...); // returns boolean
@@ -192,7 +193,16 @@ hologram.addToViewerBlacklist(player); hologram.removeFromViewerBlacklist(player
 hologram.show(player); hologram.hide(player);       // immediate, ignores render mode
 hologram.setViewPermission("perm.node");           // null removes
 hologram.setViewCondition(Player::isSneaking);     // checked every update period, ignored in VIEWER_LIST
+hologram.isSleeping();                             // viewer checks paused, nobody sees it and no player is in range
 ```
+Events for every hologram. On Paper and Purpur they are called on the thread the viewer changed on (the main thread for the viewer checks, asynchronous when a plugin changes viewers from another thread). On Folia they are called on the thread that owns the player, a tick later. They cost nothing while no plugin listens:
+```java
+@EventHandler
+public void onShow(HologramShowEvent event) { event.getHologram(); event.getPlayer(); }   // a player started seeing it
+@EventHandler
+public void onHide(HologramHideEvent event) { event.getHologram(); event.getPlayerId(); event.getPlayer(); } // Optional, empty once offline
+```
+Hide also fires for every viewer when a hologram is removed. Keep the handlers fast, they run for every viewer change on the server.
 
 ## Attaching
 
@@ -440,7 +450,7 @@ PlaceholderAPIHook.isEnabled();                      // PlaceholderAPI detected
 
 ## Commands (permission hologramlib.admin, alias /hl)
 
-`create <id> text <text>` (`\n` = new line), `create <id> item [item]` (held item by default), `create <id> block <block>`, `content <id> <content>`, `info <id>`, `list [page]` (50 a page), `near [radius]`, `tp <id>`, `movehere <id>`, `copy <id> <new id>`, `delete <id>`, `scale <id> <scale|x y z>`, `billboard <id> <fixed|vertical|horizontal|center>`, `background <id> <#AARRGGBB|none>`, `shadow <id> <true|false>`, `placeholders <id> <true|false>`, `permission <id> <permission|none>`, `action <id> add <type:data>`, `action <id> clear`, `import <decentholograms|fancyholograms|holographicdisplays>`, `demo [clear]`, `help`.
+`create <id> text <text>` (`\n` = new line), `create <id> item [item]` (held item by default), `create <id> block <block>`, `content <id> <content>`, `info <id>`, `list [page]` (50 a page), `near [radius]`, `stats` (counts of holograms, sleeping and awake viewer checks, viewers, animations), `tp <id>`, `movehere <id>`, `copy <id> <new id>`, `delete <id>`, `scale <id> <scale|x y z>`, `billboard <id> <fixed|vertical|horizontal|center>`, `background <id> <#AARRGGBB|none>`, `shadow <id> <true|false>`, `placeholders <id> <true|false>`, `permission <id> <permission|none>`, `action <id> add <type:data>`, `action <id> clear`, `import <decentholograms|fancyholograms|holographicdisplays>`, `demo [clear]`, `help`.
 
 Click actions (run in order, `{player}` = player name):
 - `message:<MiniMessage>`
