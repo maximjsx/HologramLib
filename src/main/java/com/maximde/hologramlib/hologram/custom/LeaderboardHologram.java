@@ -31,6 +31,14 @@ public class LeaderboardHologram {
     // of them because each leaderboard holds the id it is the value of.
     private static final Map<String, LeaderboardHologram> hologramIdToLeaderboard = new ConcurrentHashMap<>();
 
+    /**
+     * Whether {@link #getLeaderboardByTextHologramId} can find anything at all.
+     */
+    @ApiStatus.Internal
+    public static boolean anySpawned() {
+        return !hologramIdToLeaderboard.isEmpty();
+    }
+
     private final String baseId;
     private final TextHologram textHologram;
     /**

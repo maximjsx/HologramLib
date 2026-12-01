@@ -13,6 +13,8 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,6 +33,9 @@ public class HologramManager {
     private final Map<Integer, Hologram<?>> entityIdToHologramMap = new ConcurrentHashMap<>();
     private final Map<String, InteractionBox> interactionBoxesById = new ConcurrentHashMap<>();
     private final Map<Integer, InteractionBox> interactionBoxesByEntityId = new ConcurrentHashMap<>();
+
+    // kept by the text holograms themselves, see TextHologram#countPerPlayerText
+    final AtomicInteger perPlayerTexts = new AtomicInteger();
 
 
 
@@ -244,6 +249,22 @@ public class HologramManager {
         return Optional.ofNullable(entityIdToHologramMap.get(entityId));
     }
 
+    /**
+     * {@link #getHologramByEntityId} without the Optional, for the packet listeners that ask for every entity.
+     */
+    @ApiStatus.Internal
+    public @Nullable Hologram<?> findHologramByEntityId(int entityId) {
+        return entityIdToHologramMap.get(entityId);
+    }
+
+    /**
+     * Whether any registered text hologram can show viewers different texts.
+     */
+    @ApiStatus.Internal
+    public boolean hasPerPlayerTexts() {
+        return perPlayerTexts.get() > 0;
+    }
+
     public void spawn(LeaderboardHologram leaderboardHologram, Location location) {
         spawn(leaderboardHologram, location, true);
     }
@@ -323,6 +344,8 @@ public class HologramManager {
             Bukkit.getLogger().severe("Error: Hologram with ID " + hologram.getId() + " is already registered.");
             return false;
         }
+        // counted before the listener can find it
+        if (hologram instanceof TextHologram textHologram) textHologram.registeredIn(this);
         hologramsMap.put(hologram.getId(), hologram);
         entityIdToHologramMap.put(hologram.getEntityID(), hologram);
         return true;
@@ -336,7 +359,10 @@ public class HologramManager {
         Hologram<?> hologram = hologramsMap.remove(id);
         if (hologram != null) {
             entityIdToHologramMap.remove(hologram.getEntityID());
-            if (hologram instanceof TextHologram textHologram) cancelAnimation(textHologram);
+            if (hologram instanceof TextHologram textHologram) {
+                textHologram.registeredIn(null);
+                cancelAnimation(textHologram);
+            }
             stopMotion(hologram);
             hologram.getInternalAccess().kill();
             removeInteractionBox(hologram.getInteractionBox());
@@ -353,9 +379,12 @@ public class HologramManager {
             hologram.getInternalAccess().kill();
         });
 
-
-        hologramsMap.clear();
-        entityIdToHologramMap.clear();
+        // only what is taken out stops counting, one registered meanwhile stays
+        hologramsMap.values().removeIf(hologram -> {
+            entityIdToHologramMap.remove(hologram.getEntityID(), hologram);
+            if (hologram instanceof TextHologram textHologram) textHologram.registeredIn(null);
+            return true;
+        });
     }
 
     public boolean remove(LeaderboardHologram leaderboardHologram) {
@@ -381,18 +410,22 @@ public class HologramManager {
         cancelMotion(hologram);
         RunningMotion running = new RunningMotion(new MotionAnimation.Playback(hologram, motion), new AtomicBoolean());
         hologramMotions.put(hologram, running);
-        BukkitTasks.runTaskLater(() -> stepMotion(hologram, running), 1L);
+        BukkitTasks.runTaskLaterAsyncShared(() -> stepMotion(hologram, running), 1L);
     }
 
-    // one task per keyframe instead of one per tick, the client does everything in between
+    // One task per keyframe instead of one per tick, the client does everything in between. A keyframe is only a
+    // packet, so it does not need the server thread.
     private void stepMotion(Hologram<?> hologram, RunningMotion running) {
-        if (running.stopped().get()) return;
-        int ticksToNext = running.playback().next();
+        int ticksToNext;
+        synchronized (running) {
+            if (running.stopped().get()) return;
+            ticksToNext = running.playback().next();
+        }
         if (ticksToNext < 0) {
             hologramMotions.remove(hologram, running);
             return;
         }
-        BukkitTasks.runTaskLater(() -> stepMotion(hologram, running), ticksToNext);
+        BukkitTasks.runTaskLaterAsyncShared(() -> stepMotion(hologram, running), ticksToNext);
     }
 
     /**
@@ -408,7 +441,11 @@ public class HologramManager {
 
     private RunningMotion stopMotion(Hologram<?> hologram) {
         RunningMotion running = hologramMotions.remove(hologram);
-        if (running != null) running.stopped().set(true);
+        if (running != null) {
+            synchronized (running) {
+                running.stopped().set(true);
+            }
+        }
         return running;
     }
 
@@ -427,7 +464,7 @@ public class HologramManager {
         AtomicInteger frame = new AtomicInteger();
         // an animation plays the same frames over and over, so each one is parsed only the first time it comes up
         Map<String, Component> parsed = new HashMap<>();
-        return BukkitTasks.runTaskTimer(() -> {
+        return BukkitTasks.runTaskTimerAsyncShared(() -> {
             List<String> frames = textAnimation.getTextFrames();
             if (frames.isEmpty()) return;
             // frames were replaced while playing, the old ones must not pile up

@@ -38,8 +38,8 @@ public class TextHologram extends Hologram<TextHologram> {
     public static final int TEXT_DISPLAY_META_INDEX = 15;
 
     @Getter
-    protected String rawText = "";
-    protected Component text = Component.text("");
+    protected volatile String rawText = "";
+    protected volatile Component text = Component.text("");
 
     @Setter @Getter @Accessors(chain = true)
     private boolean shadow = true;
@@ -67,8 +67,8 @@ public class TextHologram extends Hologram<TextHologram> {
     @Setter @Getter @Accessors(chain = true)
     private byte textOpacity = (byte) -1;
 
-    @Setter @Getter @Accessors(chain = true)
-    private boolean placeholderApiEnabled = false;
+    @Getter
+    private volatile boolean placeholderApiEnabled = false;
 
     /**
      * Whether per-player texts, from {@link #setTextProvider} and PlaceholderAPI, are worked out again every update
@@ -82,8 +82,48 @@ public class TextHologram extends Hologram<TextHologram> {
      * it are filled in too when {@link #isPlaceholderApiEnabled()}. Called for each viewer every update period and
      * when packets go out, also off the main thread, so keep it fast and thread safe.
      */
-    @Setter @Getter @Accessors(chain = true)
+    @Getter
     private volatile @Nullable Function<Player, String> textProvider;
+
+    private volatile @Nullable HologramManager manager;
+    private @Nullable HologramManager countedIn;
+
+    public TextHologram setPlaceholderApiEnabled(boolean placeholderApiEnabled) {
+        this.placeholderApiEnabled = placeholderApiEnabled;
+        countPerPlayerText();
+        return this;
+    }
+
+    /**
+     * Gives every viewer their own MiniMessage text instead of {@link #getRawText()}. PlaceholderAPI placeholders in
+     * it are filled in too when {@link #isPlaceholderApiEnabled()}. Called for each viewer every update period and
+     * when packets go out, also off the main thread, so keep it fast and thread safe.
+     */
+    public TextHologram setTextProvider(@Nullable Function<Player, String> textProvider) {
+        this.textProvider = textProvider;
+        countPerPlayerText();
+        return this;
+    }
+
+    void registeredIn(@Nullable HologramManager manager) {
+        this.manager = manager;
+        countPerPlayerText();
+    }
+
+    // The manager counts its holograms that can show viewers different texts. While there are none, the packet
+    // listener lets the metadata of every entity on the server pass without reading it.
+    private synchronized void countPerPlayerText() {
+        HologramManager in = mayHavePerPlayerText() ? this.manager : null;
+        if (in == this.countedIn) return;
+        if (this.countedIn != null) this.countedIn.perPlayerTexts.decrementAndGet();
+        if (in != null) in.perPlayerTexts.incrementAndGet();
+        this.countedIn = in;
+    }
+
+    // Never false while hasPerPlayerText() is true. A subclass may override that, so it always counts.
+    private boolean mayHavePerPlayerText() {
+        return this.textProvider != null || this.placeholderApiEnabled || getClass() != TextHologram.class;
+    }
 
     private final Map<UUID, String> sentTexts = new ConcurrentHashMap<>();
 
@@ -285,6 +325,7 @@ public class TextHologram extends Hologram<TextHologram> {
      */
     public TextHologram updateText() {
         TextDisplayMeta meta = (TextDisplayMeta) super.entity.getEntityMeta();
+        if (!hasPerPlayerText() && meta.getText() == this.text) return this;
         sendChanges(() -> meta.setText(this.text));
         return this;
     }
