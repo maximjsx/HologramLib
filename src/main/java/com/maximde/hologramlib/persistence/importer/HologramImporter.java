@@ -35,7 +35,7 @@ public abstract class HologramImporter {
     }
 
     /**
-     * Empty if there is nothing to import at {@link #getSource()}
+     * Empty if there is nothing to import at {@code getSource()}
      */
     public CompletableFuture<Optional<Result>> read() {
         return CompletableFuture.supplyAsync(this::readAll, BukkitTasks::runTaskAsync)

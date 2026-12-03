@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
 
 /**
  * A leaderboard in a single text display. The gap between each name and its score is filled with dots up to
- * {@link #setWidth a fixed pixel width}, so the scores line up on the right like in a table. Optional
+ * a fixed pixel width ({@code setWidth}), so the scores line up on the right like in a table. Optional
  * {@link Toggle toggles} under it switch what each player sees, for that player only.
  * <p>
  * Spawn it with {@link HologramManager#spawn(TextLeaderboard, Location)}. The board faces the yaw of that location.
@@ -214,7 +214,7 @@ public class TextLeaderboard implements HologramManager.Events {
     private volatile boolean splitRows = false;
 
     /**
-     * The order the lines of a {@link #setSplitRows split} board change in.
+     * The order the lines of a split ({@code setSplitRows}) board change in.
      */
     public enum RowOrder {
         TOP_DOWN,
@@ -312,7 +312,7 @@ public class TextLeaderboard implements HologramManager.Events {
     }
 
     /**
-     * Moves the board on to its next cycle every {@code ticks}, with the {@link #setTransition transition}. The title,
+     * Moves the board on to its next cycle every {@code ticks}, with the transition ({@code setTransition}). The title,
      * entries and footer read the current one from {@link View#cycle()}, to rotate through several boards for example.
      * 0 turns it off. Takes effect on spawn.
      */

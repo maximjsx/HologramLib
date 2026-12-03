@@ -29,7 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Floating name tags over dropped items, like "Diamond x3", seen only by players close by. The names come from the
- * client's own language. Label single items with {@link #label} or every drop with {@link #setLabelAllDrops}.
+ * client's own language. Label single items with {@link #label} or every drop with {@code setLabelAllDrops}.
  * {@link #close()} removes every label and stops listening.
  */
 @SuppressWarnings({"unused", "UnusedReturnValue"})
