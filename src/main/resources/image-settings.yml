@@ -34,7 +34,7 @@ animation:
   # Takes the place of text.max-visible-pixels for a picture of text that moves. The lines that changed are sent
   # as text for every frame and the client lays them out again, which is a lot of data and work for a picture.
   # 1024 is a full picture of 32 x 32. Use maps for anything bigger.
-  text-max-visible-pixels: 2048
+  text-max-visible-pixels: 1024
   # Takes the place of map.max-maps for a picture of maps that moves. Only the part of a map that changed is
   # sent, at most 16 KB for each map and frame.
   map-max-maps: 16
