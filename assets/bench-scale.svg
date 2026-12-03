@@ -1,17 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="860" height="234" viewBox="0 0 860 234" role="img" aria-label="Lots of holograms">
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="318" viewBox="0 0 860 318" role="img" aria-label="10,000 holograms on one server">
 <style>
-  .t{font:600 15px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}.s{font:12px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#59636e}.l{font:13px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}
-  .lb{font:600 13px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}.v{font:12px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}.vb{font:600 12px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}
-  .hl{fill:#1a7f37}.old{fill:#7fc796}.other{fill:#8c959f}.grid{stroke:#d1d9e0;stroke-width:1}.base{stroke:#59636e;stroke-width:1.5;stroke-dasharray:4 3}
-  .bg{fill:#ffffff}
+  text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}
+  .h{font-size:20px;font-weight:700;fill:#1f2328}.big{font-size:34px;font-weight:800;fill:#1a7f37}
+  .bigt{font-size:15px;font-weight:600;fill:#1f2328}.s{font-size:12px;fill:#59636e}
+  .pt{font-size:12px;font-weight:700;fill:#59636e;letter-spacing:.6px}
+  .l{font-size:13px;fill:#59636e}.lb{font-size:13px;font-weight:700;fill:#1f2328}
+  .v{font-size:13px;fill:#59636e}.vb{font-size:14px;font-weight:800;fill:#1a7f37}
+  .hl{fill:#1a7f37}.old{fill:#a5d6b4}.other{fill:#c8ced4}.base{stroke:#59636e;stroke-width:1.5;stroke-dasharray:4 3}
+  .cut{fill:#f6f8fa}.card{fill:#f6f8fa}
   @media (prefers-color-scheme: dark){
-    .t,.l,.lb,.v,.vb{fill:#e6edf3}.s{fill:#9198a1}.hl{fill:#3fb950}.old{fill:#2a6b3b}.other{fill:#6e7681}
-    .grid{stroke:#30363d}.base{stroke:#9198a1}.bg{fill:#0d1117}
+    .h,.bigt,.lb{fill:#e6edf3}.big,.vb{fill:#3fb950}.s,.pt,.l,.v{fill:#9198a1}
+    .hl{fill:#3fb950}.old{fill:#1f4d2b}.other{fill:#3d444d}.base{stroke:#9198a1}.cut,.card{fill:#161b22}
   }
 </style>
-<rect class="bg" width="100%" height="100%" rx="8"/>
-<text class="t" x="20" y="28">Lots of holograms</text>
-<text class="s" x="20" y="46">10 players. Median of 3 runs, lower is better.</text>
-<text class="lb" x="20" y="76">10,000 holograms over 1000 x 1000 blocks</text><text class="s" x="20" y="93">milliseconds of server CPU per second</text><text class="lb" x="175" y="123" text-anchor="end">HologramLib 2.1.1</text><path class="hl" d="M185,108 h37.36363636363636 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-37.36363636363636 z"/><text class="vb" x="234.36363636363637" y="123">91</text><text class="l" x="175" y="155" text-anchor="end">DecentHolograms 2.10.2</text><path class="other" d="M185,140 h161 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-161 z"/><text class="v" x="358" y="155">363</text><text class="l" x="175" y="187" text-anchor="end">FancyHolograms 2.12.0</text><path class="other" d="M185,172 h46 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-46 z"/><text class="v" x="243" y="187">110</text><text class="lb" x="440" y="76">Creating 300 holograms next to the players</text><text class="s" x="440" y="93">milliseconds on the server thread</text><text class="lb" x="595" y="123" text-anchor="end">HologramLib 2.1.1</text><path class="hl" d="M605,108 h87.37631975867271 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-87.37631975867271 z"/><text class="vb" x="704.3763197586727" y="123">220</text><text class="l" x="595" y="155" text-anchor="end">DecentHolograms 2.10.2</text><path class="other" d="M605,140 h161 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-161 z"/><text class="v" x="778" y="155">398</text><text class="l" x="595" y="187" text-anchor="end">FancyHolograms 2.12.0</text><path class="other" d="M605,172 h21.716440422322776 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-21.716440422322776 z"/><text class="v" x="638.7164404223228" y="187">62.0 *</text>
-<text class="s" x="20" y="222">* FancyHolograms builds and sends its holograms on its own thread after this.</text>
+<rect class="card" width="100%" height="100%" rx="12"/>
+<text class="h" x="28" y="44">10,000 holograms on one server</text><text class="big" x="28" y="94">4.0× less CPU</text><text class="bigt" x="28" y="118">than DecentHolograms</text><text class="big" x="448" y="94">1.8× faster</text><text class="bigt" x="448" y="118">to create than FancyHolograms</text><text class="pt" x="28" y="162">CPU PER SECOND</text><text class="lb" x="166" y="194" text-anchor="end">HologramLib 2.1.1</text><path class="hl" d="M178,176 h37.61707988980716 a5,5 0 0 1 5,5 v16 a5,5 0 0 1 -5,5 h-37.61707988980716 z"/><text class="vb" x="230.61707988980714" y="194">91 ms</text><text class="l" x="166" y="230" text-anchor="end">FancyHolograms</text><path class="other" d="M178,212 h46.515151515151516 a5,5 0 0 1 5,5 v16 a5,5 0 0 1 -5,5 h-46.515151515151516 z"/><text class="v" x="239.5151515151515" y="230">110 ms</text><text class="l" x="166" y="266" text-anchor="end">DecentHolograms</text><path class="other" d="M178,248 h165 a5,5 0 0 1 5,5 v16 a5,5 0 0 1 -5,5 h-165 z"/><text class="v" x="358" y="266">363 ms</text><text class="pt" x="448" y="162">TIME TO CREATE ALL OF THEM</text><text class="lb" x="586" y="194" text-anchor="end">HologramLib 2.1.1</text><path class="hl" d="M598,176 h54.801602441816094 a5,5 0 0 1 5,5 v16 a5,5 0 0 1 -5,5 h-54.801602441816094 z"/><text class="vb" x="667.801602441816" y="194">92 ms</text><text class="l" x="586" y="230" text-anchor="end">FancyHolograms</text><path class="other" d="M598,212 h105.00381533765737 a5,5 0 0 1 5,5 v16 a5,5 0 0 1 -5,5 h-105.00381533765737 z"/><text class="v" x="718.0038153376573" y="230">170 ms</text><text class="l" x="586" y="266" text-anchor="end">DecentHolograms</text><path class="other" d="M598,248 h165 a5,5 0 0 1 5,5 v16 a5,5 0 0 1 -5,5 h-165 z"/><text class="v" x="778" y="266">262 ms</text><text class="s" x="28" y="302">Paper 1.21.11, 10 players online, median of 3 runs per plugin. Lower is better. Details below the charts.</text>
 </svg>

@@ -52,46 +52,44 @@ Persistent holograms in `holograms.yml`, saved off the main thread with a backup
 
 ## Performance
 
-<img width="860" src="assets/bench-updates.svg" alt="300 holograms changing their text every second: HologramLib 2.1.1 3.1 ms tick time and 142 ms CPU per second, DecentHolograms 4.8 ms and 433 ms, FancyHolograms 3.3 ms and 1,104 ms">
-<img width="860" src="assets/bench-versions.svg" alt="The same test over HologramLib versions: 1.8.5 41.7 ms, 2.0.3 8.1 ms, 2.1.0 8.4 ms, 2.1.1 3.1 ms per tick">
-<img width="860" src="assets/bench-scale.svg" alt="10,000 holograms: HologramLib 91 ms CPU per second, DecentHolograms 363, FancyHolograms 110. Creating 300 holograms: HologramLib 220 ms, DecentHolograms 398, FancyHolograms 62">
+<img width="860" src="assets/bench-updates.svg" alt="300 holograms with live text: HologramLib 2.1.1 uses 7.8 times less CPU than FancyHolograms and 3 times less than DecentHolograms">
+<img width="860" src="assets/bench-versions.svg" alt="HologramLib 2.1.1 is 2.7 times faster than 2.1.0 with live text">
+<img width="860" src="assets/bench-scale.svg" alt="10,000 holograms: HologramLib 2.1.1 uses 4 times less CPU than DecentHolograms and creates them 1.8 times faster than FancyHolograms">
 
 <details>
-<summary>How it was measured, and all the numbers</summary>
+<summary>Test setup and all numbers</summary>
 <br>
 
-Paper 1.21.11 on Java 25 with 4 GB, view distance 6, PacketEvents 2.14.0 installed in every run. 10 bots (mineflayer) stand at spawn. Each plugin gets the same holograms through its own API: three lines of text at the same places, visible from 48 blocks. DecentHolograms gets them as `&` colors, the others as MiniMessage.
+Paper 1.21.11, Java 25, 4 GB, view distance 6, PacketEvents 2.14.0 in every run. 10 bots stand at spawn. Every plugin creates the same holograms through its own API: 3 lines of text, same spots, visible from 48 blocks.
 
-| Test | What happens |
+| Test | Setup |
 |---|---|
-| Static | 300 holograms around the players |
-| Text updates | the same 300, each one gets a new third line once a second, spread over the ticks |
-| 10,000 holograms | spread over 1000 x 1000 blocks, about 70 of them near the players |
+| Live text | 300 holograms around the players, each gets a new line every second |
+| Static | the same 300 without changes |
+| 10,000 holograms | spread over 1000 x 1000 blocks, about 70 near the players |
 
-Every test is measured for 30 seconds. Each plugin ran 3 times on a fresh server, the plugins taking turns, and the tables show the median. Tick times come from Paper's tick event and agree with spark's `/spark tps`. CPU is the whole server process, so work a plugin does on its own threads counts too. Measured on a laptop (Ryzen 7 3700U), compare the numbers with each other, not with your server.
+30 seconds per test, 3 runs per plugin on a fresh server, plugins take turns, median shown. Tick times from Paper's tick event, checked against `/spark tps`. CPU is the whole server process, threads of the plugins included. Run on a laptop (Ryzen 7 3700U), so compare the numbers with each other, not with your server.
 
-**Text updates**
-| | Tick time | CPU per second | Server thread per update | Sent to each player |
+**Live text**
+| | Tick time | CPU per second | Server thread per update | Data per player |
 |---|---|---|---|---|
 | **HologramLib 2.1.1** | **3.1 ms** | **142 ms** | 34 µs | **58 KB/s** |
 | FancyHolograms 2.12.0 | 3.3 ms | 1,104 ms | 9 µs * | 111 KB/s |
 | DecentHolograms 2.10.2 | 4.8 ms | 433 ms | 140 µs | 83 KB/s |
 | HologramLib 2.1.0 | 8.4 ms | 556 ms | 411 µs | 90 KB/s |
 | HologramLib 2.0.3 | 8.1 ms | 533 ms | 392 µs | 90 KB/s |
-| HologramLib 1.8.5 | 41.7 ms | 3,983 ms | 2,922 µs | 433 KB/s, players timed out |
+| HologramLib 1.8.5 | 41.7 ms | 3,983 ms | 2,922 µs | 433 KB/s, players time out |
 
-\* FancyHolograms queues the change on the server thread and does the work on a thread of its own.
-
-**10,000 holograms and creating them**
-| | CPU per second | Creating 10,000 | Creating 300 next to the players |
+**10,000 holograms**
+| | CPU per second | Create all 10,000 | Create 300 near the players |
 |---|---|---|---|
 | **HologramLib 2.1.1** | **91 ms** | **92 ms** | 220 ms |
 | FancyHolograms 2.12.0 | 110 ms | 170 ms | 62 ms * |
 | DecentHolograms 2.10.2 | 363 ms | 262 ms | 398 ms |
 
-\* FancyHolograms builds and sends them on its own thread afterwards.
+\* FancyHolograms does this work on its own thread.
 
-With 300 static holograms all plugins stay within the noise of the server without holograms (2.7 ms per tick).
+Static holograms: all three stay at the 2.7 ms of an empty server.
 
 </details>
 
