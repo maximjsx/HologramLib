@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="264" viewBox="0 0 860 264" role="img" aria-label="HologramLib over the versions: the same text update test">
+<style>
+  .t{font:600 15px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}.s{font:12px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#59636e}.l{font:13px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}
+  .lb{font:600 13px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}.v{font:12px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}.vb{font:600 12px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}
+  .hl{fill:#1a7f37}.old{fill:#7fc796}.other{fill:#8c959f}.grid{stroke:#d1d9e0;stroke-width:1}.base{stroke:#59636e;stroke-width:1.5;stroke-dasharray:4 3}
+  .bg{fill:#ffffff}
+  @media (prefers-color-scheme: dark){
+    .t,.l,.lb,.v,.vb{fill:#e6edf3}.s{fill:#9198a1}.hl{fill:#3fb950}.old{fill:#2a6b3b}.other{fill:#6e7681}
+    .grid{stroke:#30363d}.base{stroke:#9198a1}.bg{fill:#0d1117}
+  }
+</style>
+<rect class="bg" width="100%" height="100%" rx="8"/>
+<text class="t" x="20" y="28">HologramLib over the versions: the same text update test</text>
+<text class="s" x="20" y="46">Server tick time while 300 holograms change their text every second, 10 players. Median of 3 runs, lower is better.</text>
+<text class="lb" x="20" y="76">Tick time</text><text class="s" x="20" y="93">milliseconds per tick (50 ms is the limit for 20 TPS)</text><text class="l" x="175" y="123" text-anchor="end">HologramLib 1.8.5</text><path class="old" d="M185,108 h452.3 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-452.3 z"/><path class="bg" d="M615.3,107 l6,0 l-6,24 l-6,0 z M625.3,107 l6,0 l-6,24 l-6,0 z"/><text class="v" x="649.3" y="123">41.7 ms, players timed out</text><text class="l" x="175" y="155" text-anchor="end">HologramLib 2.0.3</text><path class="old" d="M185,140 h292.6315625 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-292.6315625 z"/><text class="v" x="489.6315625" y="155">8.1</text><text class="l" x="175" y="187" text-anchor="end">HologramLib 2.1.0</text><path class="old" d="M185,172 h304.0025 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-304.0025 z"/><text class="v" x="501.0025" y="187">8.4</text><text class="lb" x="175" y="219" text-anchor="end">HologramLib 2.1.1</text><path class="hl" d="M185,204 h110.075 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-110.075 z"/><text class="vb" x="307.075" y="219">3.1</text><line class="base" x1="283.499375" y1="102" x2="283.499375" y2="230"/><text class="s" x="287.499375" y="246">server without holograms (2.7 ms)</text>
+
+</svg>

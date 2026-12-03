@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="234" viewBox="0 0 860 234" role="img" aria-label="300 holograms, every one gets a new text each second">
+<style>
+  .t{font:600 15px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}.s{font:12px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#59636e}.l{font:13px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}
+  .lb{font:600 13px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}.v{font:12px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}.vb{font:600 12px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}
+  .hl{fill:#1a7f37}.old{fill:#7fc796}.other{fill:#8c959f}.grid{stroke:#d1d9e0;stroke-width:1}.base{stroke:#59636e;stroke-width:1.5;stroke-dasharray:4 3}
+  .bg{fill:#ffffff}
+  @media (prefers-color-scheme: dark){
+    .t,.l,.lb,.v,.vb{fill:#e6edf3}.s{fill:#9198a1}.hl{fill:#3fb950}.old{fill:#2a6b3b}.other{fill:#6e7681}
+    .grid{stroke:#30363d}.base{stroke:#9198a1}.bg{fill:#0d1117}
+  }
+</style>
+<rect class="bg" width="100%" height="100%" rx="8"/>
+<text class="t" x="20" y="28">300 holograms, every one gets a new text each second</text>
+<text class="s" x="20" y="46">10 players watching. Median of 3 runs each, lower is better.</text>
+<text class="lb" x="20" y="76">Server tick time</text><text class="s" x="20" y="93">milliseconds per tick</text><text class="lb" x="175" y="123" text-anchor="end">HologramLib 2.1.1</text><path class="hl" d="M185,108 h103.83410138248848 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-103.83410138248848 z"/><text class="vb" x="300.8341013824885" y="123">3.1</text><text class="l" x="175" y="155" text-anchor="end">DecentHolograms 2.10.2</text><path class="other" d="M185,140 h161 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-161 z"/><text class="v" x="358" y="155">4.8</text><text class="l" x="175" y="187" text-anchor="end">FancyHolograms 2.12.0</text><path class="other" d="M185,172 h111.3341013824885 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-111.3341013824885 z"/><text class="v" x="308.3341013824885" y="187">3.3</text><text class="lb" x="440" y="76">CPU used by the whole server</text><text class="s" x="440" y="93">milliseconds of CPU per second</text><text class="lb" x="595" y="123" text-anchor="end">HologramLib 2.1.1</text><path class="hl" d="M605,108 h17.22282608695652 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-17.22282608695652 z"/><text class="vb" x="634.2228260869565" y="123">142</text><text class="l" x="595" y="155" text-anchor="end">DecentHolograms 2.10.2</text><path class="other" d="M605,140 h60.714673913043484 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-60.714673913043484 z"/><text class="v" x="677.7146739130435" y="155">433</text><text class="l" x="595" y="187" text-anchor="end">FancyHolograms 2.12.0</text><path class="other" d="M605,172 h161 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-161 z"/><text class="v" x="778" y="187">1,104</text>
+<text class="s" x="20" y="222">The server without holograms: 2.7 ms per tick.</text>
+</svg>

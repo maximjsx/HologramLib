@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="234" viewBox="0 0 860 234" role="img" aria-label="Lots of holograms">
+<style>
+  .t{font:600 15px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}.s{font:12px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#59636e}.l{font:13px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}
+  .lb{font:600 13px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}.v{font:12px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}.vb{font:600 12px -apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif;fill:#1f2328}
+  .hl{fill:#1a7f37}.old{fill:#7fc796}.other{fill:#8c959f}.grid{stroke:#d1d9e0;stroke-width:1}.base{stroke:#59636e;stroke-width:1.5;stroke-dasharray:4 3}
+  .bg{fill:#ffffff}
+  @media (prefers-color-scheme: dark){
+    .t,.l,.lb,.v,.vb{fill:#e6edf3}.s{fill:#9198a1}.hl{fill:#3fb950}.old{fill:#2a6b3b}.other{fill:#6e7681}
+    .grid{stroke:#30363d}.base{stroke:#9198a1}.bg{fill:#0d1117}
+  }
+</style>
+<rect class="bg" width="100%" height="100%" rx="8"/>
+<text class="t" x="20" y="28">Lots of holograms</text>
+<text class="s" x="20" y="46">10 players. Median of 3 runs, lower is better.</text>
+<text class="lb" x="20" y="76">10,000 holograms over 1000 x 1000 blocks</text><text class="s" x="20" y="93">milliseconds of server CPU per second</text><text class="lb" x="175" y="123" text-anchor="end">HologramLib 2.1.1</text><path class="hl" d="M185,108 h37.36363636363636 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-37.36363636363636 z"/><text class="vb" x="234.36363636363637" y="123">91</text><text class="l" x="175" y="155" text-anchor="end">DecentHolograms 2.10.2</text><path class="other" d="M185,140 h161 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-161 z"/><text class="v" x="358" y="155">363</text><text class="l" x="175" y="187" text-anchor="end">FancyHolograms 2.12.0</text><path class="other" d="M185,172 h46 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-46 z"/><text class="v" x="243" y="187">110</text><text class="lb" x="440" y="76">Creating 300 holograms next to the players</text><text class="s" x="440" y="93">milliseconds on the server thread</text><text class="lb" x="595" y="123" text-anchor="end">HologramLib 2.1.1</text><path class="hl" d="M605,108 h87.37631975867271 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-87.37631975867271 z"/><text class="vb" x="704.3763197586727" y="123">220</text><text class="l" x="595" y="155" text-anchor="end">DecentHolograms 2.10.2</text><path class="other" d="M605,140 h161 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-161 z"/><text class="v" x="778" y="155">398</text><text class="l" x="595" y="187" text-anchor="end">FancyHolograms 2.12.0</text><path class="other" d="M605,172 h21.716440422322776 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-21.716440422322776 z"/><text class="v" x="638.7164404223228" y="187">62.0 *</text>
+<text class="s" x="20" y="222">* FancyHolograms builds and sends its holograms on its own thread after this.</text>
+</svg>
