@@ -53,7 +53,7 @@ Persistent holograms in `holograms.yml`, saved off the main thread with a backup
 ## Performance
 
 <img width="860" src="assets/bench-updates.svg" alt="300 holograms with live text: HologramLib 2.1.1 uses 7.8 times less CPU than FancyHolograms and 3 times less than DecentHolograms">
-<img width="860" src="assets/bench-versions.svg" alt="HologramLib 2.1.1 is 2.7 times faster than 2.1.0 with live text">
+<img width="860" src="assets/bench-versions.svg" alt="HologramLib 2.1.1 is 13 times faster than 1.8.5 and 2.7 times faster than 2.1.0 with live text">
 <img width="860" src="assets/bench-scale.svg" alt="10,000 holograms: HologramLib 2.1.1 uses 4 times less CPU than DecentHolograms and creates them 1.8 times faster than FancyHolograms">
 
 <details>
