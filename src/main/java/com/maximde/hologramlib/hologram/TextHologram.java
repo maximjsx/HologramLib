@@ -236,14 +236,11 @@ public class TextHologram extends Hologram<TextHologram> {
         // texts always go out, the packet is what makes the listener work them out again.
         if (hasPerPlayerText() || meta.getText() != this.text) meta.setText(this.text);
 
-        // Only what changed is set, every field set goes into the packet. A text that changes every second
-        // otherwise sent all of them again each time.
         com.github.retrooper.packetevents.util.Vector3f translation = super.toVector3f(this.translation);
         com.github.retrooper.packetevents.util.Vector3f scale = super.toVector3f(this.scale);
         boolean moved = !translation.equals(meta.getTranslation()) || !scale.equals(meta.getScale())
                 || !sameRotation(this.leftRotation, meta.getLeftRotation()) || !sameRotation(this.rightRotation, meta.getRightRotation());
         if (moved) {
-            // a new transformation starts its interpolation with these, as it always did
             meta.setInterpolationDelay(-1);
             meta.setTransformationInterpolationDuration(this.interpolationDurationTransformation);
             meta.setTranslation(translation);

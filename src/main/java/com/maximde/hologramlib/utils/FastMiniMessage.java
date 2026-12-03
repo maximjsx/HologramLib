@@ -14,12 +14,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Parses the MiniMessage most hologram texts are made of (colors, hex colors, bold and the other decorations,
- * closing tags, reset and new lines) several times faster than MiniMessage, to a component that looks the same.
- * Anything else, a gradient, a hover, a click, a font, an escape or a tag it does not know, gives {@code null}
- * and the text goes to MiniMessage as before.
- */
 @ApiStatus.Internal
 public final class FastMiniMessage {
 
@@ -46,7 +40,6 @@ public final class FastMiniMessage {
     private FastMiniMessage() {
     }
 
-    // one open tag: its name as written, and the color or decoration it adds
     private record Open(String name, @Nullable TextColor color, @Nullable TextDecoration decoration) {
     }
 
@@ -75,7 +68,6 @@ public final class FastMiniMessage {
                 run.append('\n');
                 continue;
             }
-            // the tags change the style of what follows, so the text so far ends here
             if (run.length() > 0) {
                 Component part = Component.text(run.toString(), style);
                 run.setLength(0);

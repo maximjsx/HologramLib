@@ -19,17 +19,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Sends a packet to the viewers of a hologram the way the server sends its own: the thread that changed the
- * hologram only hands the packet to the network thread of each viewer, and that thread writes it. The packet is
- * written once per client version and copied for each viewer. EntityLib wrote it again for every viewer on the
- * thread that changed the hologram, for a text that is the whole component as NBT each time, which was most of
- * what a text change cost.
- * <p>
- * A network thread runs its tasks in the order they were handed to it, together with everything else sent to the
- * player from any thread, so the packets still arrive in the order they were sent. Packet listeners still get
- * every viewer's packet on its own and can change it, each copy has its own buffer.
- */
 @ApiStatus.Internal
 public class SharedPacketEntity extends WrapperEntity {
 
@@ -56,13 +45,11 @@ public class SharedPacketEntity extends WrapperEntity {
             try {
                 ChannelHelper.runInEventLoop(channel, () -> written.send(channel));
             } catch (RuntimeException closed) {
-                // the channel closed in between, its event loop takes no more tasks
                 written.done();
             }
         }
     }
 
-    // the packet written for each client version, shared by the network threads, freed once all of them sent it
     private static final class Written {
         private final PacketWrapper<?> packet;
         private final ProtocolManager protocol;
