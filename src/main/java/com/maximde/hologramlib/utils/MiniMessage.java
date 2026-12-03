@@ -23,7 +23,9 @@ public class MiniMessage {
     public static Component get(String message) {
         Component cached = parsed.get(message);
         if (cached != null) return cached;
-        Component component = minimessage.deserialize(legacyToTags(message));
+        String tags = legacyToTags(message);
+        Component component = FastMiniMessage.parse(tags);
+        if (component == null) component = minimessage.deserialize(tags);
         if (parsed.size() >= MAX_CACHED_TEXTS) parsed.clear();
         parsed.put(message, component);
         return component;
