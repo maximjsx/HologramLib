@@ -32,7 +32,7 @@
 
 ## Features
 - **Types**    
-Text, blocks, items, leaderboards (classic, paged, switchable, single display), podium, progress bars, paged holograms, hover menus, particle text and images, item labels  
+Text, blocks, items, pictures and animated GIFs (as text or on maps), leaderboards (classic, paged, switchable, single display), podium, progress bars, paged holograms, hover menus, particle text and images, item labels  
 
 - **Dynamic Content**  
 MiniMessage formatting, per-player text with or without PlaceholderAPI, ItemsAdder emojis. With PlaceholderAPI a packet is only sent when a viewer's text changed
@@ -43,7 +43,7 @@ Motion presets: spin, floating, bounce, pulse, stretch, swing, shake, jelly, pop
 Path animations, transitions (flip, turn, squash, pop, slide, flap, drop, spin), shatter effect
 
 - **Mechanics**  
-Entity attachment, per-player visibility, view permission and view conditions, view distance control, click boxes with a cancellable `HologramInteractEvent`
+Entity attachment, per-player visibility, view permission and view conditions, view distance control, click boxes with a cancellable `HologramInteractEvent`, `HologramShowEvent` and `HologramHideEvent` when a player starts or stops seeing a hologram
 
 - **Standalone plugin**  
 Persistent holograms in `holograms.yml`, saved off the main thread with a backup, `/hologramlib` command, click actions, import from DecentHolograms, FancyHolograms and HolographicDisplays    
@@ -160,9 +160,11 @@ Permission `hologramlib.admin`, alias `/hl`.
 | Command | Description |
 |---------|-------------|
 | `/hl create <id> <text\|item\|block> [content]` | Creates a saved hologram where you stand |
+| `/hl create <id> image <text\|map> <file\|link> [pixels]` | Picture or animated GIF from `plugins/HologramLib/images` or a link |
 | `/hl delete\|info\|tp\|movehere <id>` | Manage a hologram |
 | `/hl copy <id> <new id>` | Copies a hologram |
 | `/hl list [page]`, `/hl near [radius]` | Lists all holograms, 50 a page, or the ones close to you |
+| `/hl stats` | Counts holograms, sleeping ones, viewers and animations |
 | `/hl content\|scale\|billboard\|background\|shadow\|placeholders\|permission <id> <value>` | Edits a hologram |
 | `/hl action <id> add <type:data>`, `/hl action <id> clear` | Click actions: `message`, `command`, `console`, `sound`, `teleport`, `connect`, `permission`, e.g. `command:spawn` |
 | `/hl import <decentholograms\|fancyholograms\|holographicdisplays>` | Imports holograms from another plugin |
@@ -199,6 +201,7 @@ Permission `hologramlib.admin`, alias `/hl`.
 - ✔️ Import from DecentHolograms, FancyHolograms and HolographicDisplays
 - ✔️ Player heads as object components (`<head:name>`, no resource pack, 1.21.9+)
 - ✔️ Flicker-free page switching in `PagedLeaderboard` and `SwitchableLeaderboard`
+- ✔️ Pictures and animated GIFs (`ImageHologram`, as text or on maps)
 
 **Next**
 - More leaderboard options
