@@ -7,6 +7,7 @@ import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
 import com.maximde.hologramlib.HologramLib;
 import com.maximde.hologramlib.utils.BukkitTasks;
+import com.maximde.hologramlib.utils.SharedPacketEntity;
 import com.maximde.hologramlib.utils.PlayerPositions;
 import com.maximde.hologramlib.utils.SleepableTask;
 import com.maximde.hologramlib.utils.TaskHandle;
@@ -140,7 +141,7 @@ public class InteractionBox {
         this.onInteract = onInteract;
         this.entityType = EntityTypes.INTERACTION;
         validateId(id);
-        this.entity = new WrapperEntity(entityType);
+        this.entity = new SharedPacketEntity(entityType);
         this.id = id;
         this.entityID = entity.getEntityId();
         this.renderMode = renderMode;

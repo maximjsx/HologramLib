@@ -8,6 +8,7 @@ import com.maximde.hologramlib.HologramLib;
 import com.maximde.hologramlib.event.HologramHideEvent;
 import com.maximde.hologramlib.event.HologramShowEvent;
 import com.maximde.hologramlib.utils.BukkitTasks;
+import com.maximde.hologramlib.utils.SharedPacketEntity;
 import com.maximde.hologramlib.utils.PlayerPositions;
 import com.maximde.hologramlib.utils.SleepableTask;
 import com.maximde.hologramlib.utils.TaskHandle;
@@ -186,7 +187,7 @@ public abstract class Hologram<T extends Hologram<T>> {
     protected Hologram(String id, RenderMode renderMode, EntityType entityType) {
         this.entityType = entityType;
         validateId(id);
-        this.entity = new WrapperEntity(entityType);
+        this.entity = new SharedPacketEntity(entityType);
         this.id = id;
         this.entityID = entity.getEntityId();
         this.renderMode = renderMode;

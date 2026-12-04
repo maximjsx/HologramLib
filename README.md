@@ -25,7 +25,7 @@
    - [More Hologram Types](https://github.com/maximjsx/HologramLib/wiki/8.-More-Hologram-Types)  
 3. [Persistent Holograms and Commands](https://github.com/maximjsx/HologramLib/wiki/9.-Persistent-Holograms-and-Commands)
 
-<a href="https://github.com/maximjsx/HologramLib/releases/download/2.1.0/HologramLib-2.1.0.jar">
+<a href="https://github.com/maximjsx/HologramLib/releases/download/2.1.1/HologramLib-2.1.1.jar">
   <img width="200px" src="https://github.com/HologramLib/Addons/blob/main/download_jar.svg" alt="Download"/>
 </a>
 
@@ -47,6 +47,51 @@ Entity attachment, per-player visibility, view permission and view conditions, v
 
 - **Standalone plugin**  
 Persistent holograms in `holograms.yml`, saved off the main thread with a backup, `/hologramlib` command, click actions, import from DecentHolograms, FancyHolograms and HolographicDisplays    
+
+---
+
+## Performance
+
+<img width="860" src="assets/bench-updates.svg" alt="300 holograms with live text: HologramLib 2.1.1 uses 7.8 times less CPU than FancyHolograms and 3 times less than DecentHolograms">
+<img width="860" src="assets/bench-versions.svg" alt="HologramLib 2.1.1 is 13 times faster than 1.8.5 and 2.7 times faster than 2.1.0 with live text">
+<img width="860" src="assets/bench-scale.svg" alt="10,000 holograms: HologramLib 2.1.1 uses 4 times less CPU than DecentHolograms and creates them 1.8 times faster than FancyHolograms">
+
+<details>
+<summary>Test setup and all numbers</summary>
+<br>
+
+Paper 1.21.11, Java 25, 4 GB, view distance 6, PacketEvents 2.14.0 in every run. 10 bots stand at spawn. Every plugin creates the same holograms through its own API: 3 lines of text, same spots, visible from 48 blocks.
+
+| Test | Setup |
+|---|---|
+| Live text | 300 holograms around the players, each gets a new line every second |
+| Static | the same 300 without changes |
+| 10,000 holograms | spread over 1000 x 1000 blocks, about 70 near the players |
+
+30 seconds per test, 3 runs per plugin on a fresh server, plugins take turns, median shown. Tick times from Paper's tick event, checked against `/spark tps`. CPU is the whole server process, threads of the plugins included. Run on a laptop (Ryzen 7 3700U), so compare the numbers with each other, not with your server.
+
+**Live text**
+| | Tick time | CPU per second | Server thread per update | Data per player |
+|---|---|---|---|---|
+| **HologramLib 2.1.1** | **3.1 ms** | **142 ms** | 34 µs | **58 KB/s** |
+| FancyHolograms 2.12.0 | 3.3 ms | 1,104 ms | 9 µs * | 111 KB/s |
+| DecentHolograms 2.10.2 | 4.8 ms | 433 ms | 140 µs | 83 KB/s |
+| HologramLib 2.1.0 | 8.4 ms | 556 ms | 411 µs | 90 KB/s |
+| HologramLib 2.0.3 | 8.1 ms | 533 ms | 392 µs | 90 KB/s |
+| HologramLib 1.8.5 | 41.7 ms | 3,983 ms | 2,922 µs | 433 KB/s, players time out |
+
+**10,000 holograms**
+| | CPU per second | Create all 10,000 | Create 300 near the players |
+|---|---|---|---|
+| **HologramLib 2.1.1** | **91 ms** | **92 ms** | 220 ms |
+| FancyHolograms 2.12.0 | 110 ms | 170 ms | 62 ms * |
+| DecentHolograms 2.10.2 | 363 ms | 262 ms | 398 ms |
+
+\* FancyHolograms does this work on its own thread.
+
+Static holograms: all three stay at the 2.7 ms of an empty server.
+
+</details>
 
 ---
 
@@ -81,7 +126,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("com.github.maximjsx:HologramLib:2.1.0")
+    compileOnly("com.github.maximjsx:HologramLib:2.1.1")
 }
 ```
 
@@ -94,7 +139,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'com.github.maximjsx:HologramLib:2.1.0'
+    compileOnly 'com.github.maximjsx:HologramLib:2.1.1'
 }
 ```
 
@@ -112,7 +157,7 @@ dependencies {
 <dependency>
     <groupId>com.github.maximjsx</groupId>
     <artifactId>HologramLib</artifactId>
-    <version>2.1.0</version>
+    <version>2.1.1</version>
     <scope>provided</scope>
 </dependency>
 ```

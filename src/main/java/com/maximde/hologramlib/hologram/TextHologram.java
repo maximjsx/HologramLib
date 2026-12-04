@@ -236,24 +236,40 @@ public class TextHologram extends Hologram<TextHologram> {
         // texts always go out, the packet is what makes the listener work them out again.
         if (hasPerPlayerText() || meta.getText() != this.text) meta.setText(this.text);
 
-        meta.setInterpolationDelay(-1);
-        meta.setTransformationInterpolationDuration(this.interpolationDurationTransformation);
-        meta.setPositionRotationInterpolationDuration(this.teleportDuration);
-        meta.setTranslation(super.toVector3f(this.translation));
-        meta.setLeftRotation(this.leftRotation);
-        meta.setRightRotation(this.rightRotation);
-        meta.setScale(super.toVector3f(this.scale));
-        meta.setBillboardConstraints(AbstractDisplayMeta.BillboardConstraints.valueOf(this.billboard.name()));
-        meta.setLineWidth(this.maxLineWidth);
-        meta.setViewRange((float) this.viewRange);
-        meta.setGlowing(this.glowing);
-        meta.setBackgroundColor(this.backgroundColor);
-        meta.setTextOpacity(this.textOpacity);
-        meta.setGlowColorOverride(this.glowColor);
-        meta.setShadow(this.shadow);
-        meta.setInvisible(this.isInvisible);
-        if(super.brightness > -1) meta.setBrightnessOverride(super.brightness);
-        meta.setSeeThrough(this.seeThroughBlocks);
+        com.github.retrooper.packetevents.util.Vector3f translation = super.toVector3f(this.translation);
+        com.github.retrooper.packetevents.util.Vector3f scale = super.toVector3f(this.scale);
+        boolean moved = !translation.equals(meta.getTranslation())
+                || !scale.equals(meta.getScale())
+                || !sameRotation(this.leftRotation, meta.getLeftRotation())
+                || !sameRotation(this.rightRotation, meta.getRightRotation());
+        if (moved) {
+            meta.setInterpolationDelay(-1);
+            meta.setTransformationInterpolationDuration(this.interpolationDurationTransformation);
+            meta.setTranslation(translation);
+            meta.setLeftRotation(this.leftRotation);
+            meta.setRightRotation(this.rightRotation);
+            meta.setScale(scale);
+        } else {
+            if (meta.getInterpolationDelay() != -1) meta.setInterpolationDelay(-1);
+            if (meta.getTransformationInterpolationDuration() != this.interpolationDurationTransformation) {
+                meta.setTransformationInterpolationDuration(this.interpolationDurationTransformation);
+            }
+        }
+        if (meta.getPositionRotationInterpolationDuration() != this.teleportDuration) {
+            meta.setPositionRotationInterpolationDuration(this.teleportDuration);
+        }
+        AbstractDisplayMeta.BillboardConstraints billboard = AbstractDisplayMeta.BillboardConstraints.valueOf(this.billboard.name());
+        if (meta.getBillboardConstraints() != billboard) meta.setBillboardConstraints(billboard);
+        if (meta.getLineWidth() != this.maxLineWidth) meta.setLineWidth(this.maxLineWidth);
+        if (meta.getViewRange() != (float) this.viewRange) meta.setViewRange((float) this.viewRange);
+        if (meta.isGlowing() != this.glowing) meta.setGlowing(this.glowing);
+        if (meta.getBackgroundColor() != this.backgroundColor) meta.setBackgroundColor(this.backgroundColor);
+        if (meta.getTextOpacity() != this.textOpacity) meta.setTextOpacity(this.textOpacity);
+        if (meta.getGlowColorOverride() != this.glowColor) meta.setGlowColorOverride(this.glowColor);
+        if (meta.isShadow() != this.shadow) meta.setShadow(this.shadow);
+        if (meta.isInvisible() != this.isInvisible) meta.setInvisible(this.isInvisible);
+        if (super.brightness > -1 && meta.getBrightnessOverride() != super.brightness) meta.setBrightnessOverride(super.brightness);
+        if (meta.isSeeThrough() != this.seeThroughBlocks) meta.setSeeThrough(this.seeThroughBlocks);
         setInternalAlignment(meta);
         return meta;
     }
@@ -280,10 +296,23 @@ public class TextHologram extends Hologram<TextHologram> {
         return Math.max(1, (int) Math.ceil(totalWidth * Math.max(this.scale.x, this.scale.z)));
     }
 
+    private static boolean sameRotation(Quaternion4f wanted, Quaternion4f sent) {
+        if (wanted == sent) return true;
+        return sent != null
+                && wanted.getX() == sent.getX()
+                && wanted.getY() == sent.getY()
+                && wanted.getZ() == sent.getZ()
+                && wanted.getW() == sent.getW();
+    }
+
     private void setInternalAlignment(TextDisplayMeta meta) {
         switch (this.alignment) {
-            case LEFT -> meta.setAlignLeft(true);
-            case RIGHT -> meta.setAlignRight(true);
+            case LEFT -> {
+                if (!meta.isAlignLeft()) meta.setAlignLeft(true);
+            }
+            case RIGHT -> {
+                if (!meta.isAlignRight()) meta.setAlignRight(true);
+            }
         }
     }
 
