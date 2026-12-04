@@ -1,7 +1,6 @@
 package com.maximde.hologramlib.utils;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextColor;
@@ -40,84 +39,79 @@ public final class FastMiniMessage {
     private FastMiniMessage() {
     }
 
-    private record Open(String name, @Nullable TextColor color, @Nullable TextDecoration decoration) {
+    private record OpenTag(String name, @Nullable TextColor color, @Nullable TextDecoration decoration) {
     }
 
     public static @Nullable Component parse(String text) {
         if (text.indexOf('\\') >= 0) return null;
-        List<Open> open = new ArrayList<>();
-        TextComponent.Builder root = null;
-        Component single = null;
-        StringBuilder run = new StringBuilder();
+        final List<OpenTag> openTags = new ArrayList<>();
+        final List<Component> parts = new ArrayList<>(4);
+        final StringBuilder run = new StringBuilder();
         Style style = Style.empty();
-        int i = 0;
-        int length = text.length();
-        while (i < length) {
-            char c = text.charAt(i);
-            if (c != '<') {
-                run.append(c);
-                i++;
+        int index = 0;
+        while (index < text.length()) {
+            final char character = text.charAt(index);
+            if (character != '<') {
+                run.append(character);
+                index++;
                 continue;
             }
-            int end = text.indexOf('>', i + 1);
+            final int end = text.indexOf('>', index + 1);
             if (end < 0) return null;
-            String tag = text.substring(i + 1, end);
+            final String tag = text.substring(index + 1, end);
             if (tag.isEmpty() || tag.indexOf('<') >= 0) return null;
-            i = end + 1;
+            index = end + 1;
             if (tag.equals("newline") || tag.equals("br")) {
                 run.append('\n');
                 continue;
             }
-            if (run.length() > 0) {
-                Component part = Component.text(run.toString(), style);
+            if (!run.isEmpty()) {
+                parts.add(Component.text(run.toString(), style));
                 run.setLength(0);
-                if (single == null && root == null) single = part;
-                else {
-                    if (root == null) { root = Component.text(); root.append(single); }
-                    root.append(part);
-                }
             }
             if (tag.charAt(0) == '/') {
-                String name = tag.substring(1);
-                int at = open.size() - 1;
-                while (at >= 0 && !open.get(at).name.equals(name)) at--;
-                if (at < 0) return null;
-                open.subList(at, open.size()).clear();
+                if (!close(openTags, tag.substring(1))) return null;
             } else if (tag.equals("reset")) {
-                open.clear();
+                openTags.clear();
             } else {
-                Open added = open(tag);
-                if (added == null) return null;
-                open.add(added);
+                final OpenTag opened = tagOf(tag);
+                if (opened == null) return null;
+                openTags.add(opened);
             }
-            style = styleOf(open);
+            style = styleOf(openTags);
         }
-        if (run.length() > 0) {
-            Component part = Component.text(run.toString(), style);
-            if (single == null && root == null) return part;
-            if (root == null) { root = Component.text(); root.append(single); }
-            root.append(part);
-        }
-        if (root != null) return root.build();
-        return single != null ? single : Component.empty();
+        if (!run.isEmpty()) parts.add(Component.text(run.toString(), style));
+        if (parts.isEmpty()) return Component.empty();
+        if (parts.size() == 1) return parts.get(0);
+        return Component.text().append(parts).build();
     }
 
-    private static @Nullable Open open(String tag) {
-        TextColor color = COLORS.get(tag);
-        if (color != null) return new Open(tag, color, null);
-        TextDecoration decoration = DECORATIONS.get(tag);
-        if (decoration != null) return new Open(tag, null, decoration);
-        if (tag.length() == 7 && tag.charAt(0) == '#') {
-            for (int i = 1; i < 7; i++) if (Character.digit(tag.charAt(i), 16) < 0) return null;
-            return new Open(tag, TextColor.fromHexString(tag), null);
+    private static boolean close(List<OpenTag> openTags, String name) {
+        for (int at = openTags.size() - 1; at >= 0; at--) {
+            if (openTags.get(at).name.equals(name)) {
+                openTags.subList(at, openTags.size()).clear();
+                return true;
+            }
         }
-        return null;
+        return false;
     }
 
-    private static Style styleOf(List<Open> open) {
-        if (open.isEmpty()) return Style.empty();
-        Style.Builder builder = Style.style();
-        for (Open tag : open) {
+    private static @Nullable OpenTag tagOf(String tag) {
+        final TextColor color = COLORS.get(tag);
+        if (color != null) return new OpenTag(tag, color, null);
+        final TextDecoration decoration = DECORATIONS.get(tag);
+        if (decoration != null) return new OpenTag(tag, null, decoration);
+        if (tag.length() != 7 || tag.charAt(0) != '#') return null;
+        for (int i = 1; i < 7; i++) {
+            if (Character.digit(tag.charAt(i), 16) < 0) return null;
+        }
+        return new OpenTag(tag, TextColor.fromHexString(tag), null);
+    }
+
+    private static Style styleOf(List<OpenTag> openTags) {
+        if (openTags.isEmpty()) return Style.empty();
+        final Style.Builder builder = Style.style();
+        for (OpenTag tag : openTags) {
             if (tag.color != null) builder.color(tag.color);
             if (tag.decoration != null) builder.decoration(tag.decoration, true);
         }

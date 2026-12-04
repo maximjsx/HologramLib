@@ -238,8 +238,10 @@ public class TextHologram extends Hologram<TextHologram> {
 
         com.github.retrooper.packetevents.util.Vector3f translation = super.toVector3f(this.translation);
         com.github.retrooper.packetevents.util.Vector3f scale = super.toVector3f(this.scale);
-        boolean moved = !translation.equals(meta.getTranslation()) || !scale.equals(meta.getScale())
-                || !sameRotation(this.leftRotation, meta.getLeftRotation()) || !sameRotation(this.rightRotation, meta.getRightRotation());
+        boolean moved = !translation.equals(meta.getTranslation())
+                || !scale.equals(meta.getScale())
+                || !sameRotation(this.leftRotation, meta.getLeftRotation())
+                || !sameRotation(this.rightRotation, meta.getRightRotation());
         if (moved) {
             meta.setInterpolationDelay(-1);
             meta.setTransformationInterpolationDuration(this.interpolationDurationTransformation);
@@ -294,14 +296,23 @@ public class TextHologram extends Hologram<TextHologram> {
         return Math.max(1, (int) Math.ceil(totalWidth * Math.max(this.scale.x, this.scale.z)));
     }
 
-    private static boolean sameRotation(Quaternion4f a, Quaternion4f b) {
-        return a == b || (b != null && a.getX() == b.getX() && a.getY() == b.getY() && a.getZ() == b.getZ() && a.getW() == b.getW());
+    private static boolean sameRotation(Quaternion4f wanted, Quaternion4f sent) {
+        if (wanted == sent) return true;
+        return sent != null
+                && wanted.getX() == sent.getX()
+                && wanted.getY() == sent.getY()
+                && wanted.getZ() == sent.getZ()
+                && wanted.getW() == sent.getW();
     }
 
     private void setInternalAlignment(TextDisplayMeta meta) {
         switch (this.alignment) {
-            case LEFT -> { if (!meta.isAlignLeft()) meta.setAlignLeft(true); }
-            case RIGHT -> { if (!meta.isAlignRight()) meta.setAlignRight(true); }
+            case LEFT -> {
+                if (!meta.isAlignLeft()) meta.setAlignLeft(true);
+            }
+            case RIGHT -> {
+                if (!meta.isAlignRight()) meta.setAlignRight(true);
+            }
         }
     }
 
