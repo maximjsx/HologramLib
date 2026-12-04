@@ -45,6 +45,9 @@ dependencies {
     implementation("net.kyori:adventure-text-serializer-legacy:4.26.1")
     implementation("com.tcoded:FoliaLib:0.5.1")
 
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
+
     library(kotlin("stdlib"))
     library(kotlin("reflect"))
 }
@@ -59,6 +62,10 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.compileKotlin {
     compilerOptions.javaParameters = true
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 tasks.build {
