@@ -1,7 +1,12 @@
 com.maximde.hologramlib
 com.maximde.hologramlib.bstats
+com.maximde.hologramlib.command
+com.maximde.hologramlib.event
 com.maximde.hologramlib.hologram
 com.maximde.hologramlib.hologram.custom
+com.maximde.hologramlib.hologram.effect
 com.maximde.hologramlib.hook
 com.maximde.hologramlib.listener
+com.maximde.hologramlib.persistence
+com.maximde.hologramlib.persistence.importer
 com.maximde.hologramlib.utils
