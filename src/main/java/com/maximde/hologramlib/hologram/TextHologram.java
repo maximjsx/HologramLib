@@ -100,8 +100,8 @@ public class TextHologram extends Hologram<TextHologram> {
     }
 
     /**
-     * Gives every viewer their own MiniMessage text instead of {@link #getRawText()}. PlaceholderAPI placeholders in
-     * it are filled in too when {@link #isPlaceholderApiEnabled()}. Called for each viewer every update period and
+     * Gives every viewer their own MiniMessage text instead of {@code getRawText()}. PlaceholderAPI placeholders in
+     * it are filled in too when {@code isPlaceholderApiEnabled()}. Called for each viewer every update period and
      * when packets go out, also off the main thread, so keep it fast and thread safe.
      */
     public TextHologram setTextProvider(@Nullable Function<Player, String> textProvider) {
@@ -355,7 +355,7 @@ public class TextHologram extends Hologram<TextHologram> {
     /**
      * Sets a text that was built as a component, without writing it back as MiniMessage like
      * {@link #setText(Component)} does. For texts of many thousand parts like a picture, where that takes
-     * milliseconds on the thread that calls it. {@link #getRawText()} is empty afterwards.
+     * milliseconds on the thread that calls it. {@code getRawText()} is empty afterwards.
      */
     @ApiStatus.Internal
     public TextHologram setBuiltText(Component text) {
