@@ -87,7 +87,7 @@ help: |-
   <white>/<label> billboard \<id> \<fixed|vertical|horizontal|center></white> <gray>how it turns to players
   <white>/<label> background \<id> \<#AARRGGBB|none></white> <gray>background of text
   <white>/<label> shadow \<id> \<true|false></white> <gray>text shadow
-  <white>/<label> placeholders \<id> \<true|false></white> <gray>PlaceholderAPI per player
+  <white>/<label> placeholders \<id> \<true|false></white> <gray>PlaceholderAPI and MiniPlaceholders per player
   <white>/<label> permission \<id> \<permission|none></white> <gray>only players with it see it
   <white>/<label> action \<id> add \<type:data></white> <gray>runs on click, <white>clear</white> removes all
   <white>/<label> import \<plugin></white> <gray>from DecentHolograms, FancyHolograms or HolographicDisplays

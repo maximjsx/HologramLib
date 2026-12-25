@@ -104,7 +104,7 @@ bukkit {
     author = "MaximDe"
     foliaSupported = true
     depend = listOf("packetevents")
-    softDepend = listOf("ItemsAdder", "PlaceholderAPI", "HeadDatabase")
+    softDepend = listOf("ItemsAdder", "PlaceholderAPI", "MiniPlaceholders", "HeadDatabase")
     name = "HologramLib"
     commands {
         register("hologramlib") {

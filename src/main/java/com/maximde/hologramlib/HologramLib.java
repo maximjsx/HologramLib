@@ -10,6 +10,7 @@ import com.maximde.hologramlib.hologram.HologramManager;
 import com.maximde.hologramlib.hologram.PassengerManager;
 import com.maximde.hologramlib.hook.BedrockPlayerHeadFilter;
 import com.maximde.hologramlib.hook.HeadDatabaseHook;
+import com.maximde.hologramlib.hook.MiniPlaceholdersHook;
 import com.maximde.hologramlib.hook.PlaceholderAPIHook;
 import com.maximde.hologramlib.listener.InteractionPacketListener;
 import com.maximde.hologramlib.listener.PerPlayerTextListener;
@@ -167,6 +168,10 @@ public abstract class HologramLib {
 
             if (isPluginEnabled("PlaceholderAPI")) {
                 new PlaceholderAPIHook(PacketEvents.getAPI());
+            }
+
+            if (isPluginEnabled("MiniPlaceholders")) {
+                MiniPlaceholdersHook.init();
             }
 
             bedrockPlayerHeadFilter = new BedrockPlayerHeadFilter(PacketEvents.getAPI());

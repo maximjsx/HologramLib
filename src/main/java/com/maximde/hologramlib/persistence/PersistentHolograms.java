@@ -268,6 +268,7 @@ public final class PersistentHolograms implements Listener {
         return new TextHologram(data.id())
                 .setMiniMessageText(data.content())
                 .setPlaceholderApiEnabled(data.placeholders())
+                .setMiniPlaceholdersEnabled(data.placeholders())
                 .setShadow(data.shadow())
                 .setBackgroundColor(data.backgroundColor() == null ? 0 : data.backgroundColor());
     }

@@ -9,6 +9,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEn
 import com.maximde.hologramlib.HologramLib;
 import com.maximde.hologramlib.hologram.HologramManager;
 import com.maximde.hologramlib.hologram.TextHologram;
+import com.maximde.hologramlib.hologram.ViewerText;
 import com.maximde.hologramlib.utils.MiniMessage;
 import com.maximde.hologramlib.utils.PacketPeek;
 import lombok.RequiredArgsConstructor;
@@ -26,8 +27,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
- * Puts each viewer's own text, from {@link TextHologram#setTextProvider} and PlaceholderAPI, into the text packets
- * on their way out.
+ * Puts each viewer's own text, from {@link TextHologram#setTextProvider}, PlaceholderAPI and MiniPlaceholders, into
+ * the text packets on their way out.
  */
 @RequiredArgsConstructor
 public class PerPlayerTextListener implements PacketListener {
@@ -45,7 +46,7 @@ public class PerPlayerTextListener implements PacketListener {
      *
      * @param sentTexts the text each viewer got last time, kept by the hologram between refreshes
      */
-    public static void refresh(TextHologram hologram, Map<UUID, String> sentTexts) {
+    public static void refresh(TextHologram hologram, Map<UUID, ViewerText> sentTexts) {
         List<Player> viewers = hologram.getViewers();
         Set<UUID> viewerIds = viewers.stream().map(Player::getUniqueId).collect(Collectors.toSet());
         sentTexts.keySet().retainAll(viewerIds);
@@ -58,13 +59,13 @@ public class PerPlayerTextListener implements PacketListener {
     /**
      * Like {@link #refresh(TextHologram, Map)} for one viewer, when only what they see can have changed.
      */
-    public static void refresh(TextHologram hologram, Map<UUID, String> sentTexts, Player viewer) {
+    public static void refresh(TextHologram hologram, Map<UUID, ViewerText> sentTexts, Player viewer) {
         if (!hologram.hasViewer(viewer.getUniqueId())) return;
         send(hologram, sentTexts, viewer);
     }
 
-    private static void send(TextHologram hologram, Map<UUID, String> sentTexts, Player viewer) {
-        String text = hologram.getRawTextFor(viewer);
+    private static void send(TextHologram hologram, Map<UUID, ViewerText> sentTexts, Player viewer) {
+        ViewerText text = hologram.getViewerText(viewer);
         if (text.equals(sentTexts.put(viewer.getUniqueId(), text))) return;
         // onPacketSend puts this text in, so it is not worked out a second time on a netty thread
         hologram.offerPendingText(viewer.getUniqueId(), text);
@@ -87,8 +88,8 @@ public class PerPlayerTextListener implements PacketListener {
         List<EntityData<?>> metadata = packet.getEntityMetadata();
         if (metadata.stream().noneMatch(data -> data.getType() == EntityDataTypes.ADV_COMPONENT)) return;
 
-        String pending = hologram.takePendingText(player.getUniqueId());
-        Component text = parse(hologram, pending != null ? pending : hologram.getRawTextFor(player));
+        ViewerText pending = hologram.takePendingText(player.getUniqueId());
+        Component text = parse(hologram, pending != null ? pending : hologram.getViewerText(player));
         List<EntityData<?>> filled = new ArrayList<>(metadata.size());
         for (EntityData<?> data : metadata) {
             filled.add(data.getType() == EntityDataTypes.ADV_COMPONENT
@@ -106,7 +107,9 @@ public class PerPlayerTextListener implements PacketListener {
         PARSED_TEXTS.clear();
     }
 
-    private static Component parse(TextHologram hologram, String text) {
+    private static Component parse(TextHologram hologram, ViewerText viewerText) {
+        if (viewerText.parsed() != null) return viewerText.parsed();
+        String text = viewerText.raw();
         Component cached = PARSED_TEXTS.get(text);
         if (cached != null) return cached;
         if (PARSED_TEXTS.size() >= MAX_CACHED_TEXTS) PARSED_TEXTS.clear();

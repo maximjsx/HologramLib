@@ -35,7 +35,7 @@
 Text, blocks, items, pictures and animated GIFs (as text or on maps), leaderboards (classic, paged, switchable, single display), podium, progress bars, paged holograms, hover menus, particle text and images, item labels  
 
 - **Dynamic Content**  
-MiniMessage formatting, per-player text with or without PlaceholderAPI, ItemsAdder emojis. With PlaceholderAPI a packet is only sent when a viewer's text changed
+MiniMessage formatting, per-player text with PlaceholderAPI, [MiniPlaceholders](https://modrinth.com/plugin/miniplaceholders) or neither, ItemsAdder emojis. With placeholders a packet is only sent when a viewer's text changed
 
 - **Animations**  
 Text presets: typing, blink, moving gradient, shine, scramble, rainbow, reveal, cycle  

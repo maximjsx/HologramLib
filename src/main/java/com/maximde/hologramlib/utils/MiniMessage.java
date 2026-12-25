@@ -1,5 +1,6 @@
 package com.maximde.hologramlib.utils;
 
+import net.kyori.adventure.pointer.Pointered;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -29,6 +30,10 @@ public class MiniMessage {
         if (parsed.size() >= MAX_CACHED_TEXTS) parsed.clear();
         parsed.put(message, component);
         return component;
+    }
+
+    public static Component get(String message, Pointered target, TagResolver placeholders) {
+        return minimessage.deserialize(legacyToTags(message), target, placeholders);
     }
 
     private static final Pattern LEGACY_HEX = Pattern.compile("§[xX]((?:§[0-9a-fA-F]){6})");
