@@ -84,6 +84,7 @@ Per-player text:
 ```java
 text.setTextProvider(viewer -> "<gold>Coins: " + coins(viewer)); // runs per viewer every update period, also async
 text.setPlaceholderApiEnabled(true);  // fills PlaceholderAPI placeholders per viewer (text and provider result)
+text.setMiniPlaceholdersEnabled(true); // fills MiniPlaceholders tags like <player_name> per viewer, needs MiniPlaceholders 3+
 text.setPlaceholderRefresh(true);     // re-evaluate every update period, default true; only changed texts are sent
 text.refreshTexts();                  // re-evaluate now
 text.refreshTexts(player);            // re-evaluate for one viewer only
@@ -448,7 +449,7 @@ HologramLib.getPersistentHolograms().ifPresent(saved -> {
 });
 // saved.putAll(list), saved.delete(id), saved.get(id), saved.exists(id), saved.all(), saved.getSpawned(id)
 ```
-`HologramData` record fields: id, type, world, x, y, z, yaw, content (MiniMessage, item key like `diamond`, or block state like `oak_stairs[facing=east]`), scale, billboard, backgroundColor (Integer ARGB or null), shadow, placeholders, viewPermission (null = everyone), actions (List<ClickAction>). Change with `with...` methods.
+`HologramData` record fields: id, type, world, x, y, z, yaw, content (MiniMessage, item key like `diamond`, or block state like `oak_stairs[facing=east]`), scale, billboard, backgroundColor (Integer ARGB or null), shadow, placeholders (PlaceholderAPI and MiniPlaceholders), viewPermission (null = everyone), actions (List<ClickAction>). Change with `with...` methods.
 `PersistentHologramSpawnEvent` (getData(), getHologram()) fires right before a saved hologram spawns: add click handlers or animations there.
 
 Helpers in `com.maximde.hologramlib.persistence`:
@@ -475,6 +476,7 @@ BukkitTasks.teleport(entity, location);              // CompletableFuture<Boolea
 new Vector3F(x, y, z); Vector3F.zero(); vector.add(..); vector.subtract(..); vector.multiply(..); vector.x/y/z
 PlayerHeadComponent.fromPlayer("Notch");             // "<head:Notch>"
 PlaceholderAPIHook.isEnabled();                      // PlaceholderAPI detected
+MiniPlaceholdersHook.isEnabled();                    // MiniPlaceholders detected
 ```
 
 ## Commands (permission hologramlib.admin, alias /hl)

@@ -3,6 +3,7 @@ package com.maximde.hologramlib.hologram;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.maximde.hologramlib.HologramLib;
+import com.maximde.hologramlib.hook.MiniPlaceholdersHook;
 import com.maximde.hologramlib.hook.PlaceholderAPIHook;
 import com.maximde.hologramlib.listener.PerPlayerTextListener;
 import com.maximde.hologramlib.utils.MiniMessage;
@@ -75,9 +76,12 @@ public class TextHologram extends Hologram<TextHologram> {
     @Getter
     private volatile boolean placeholderApiEnabled = false;
 
+    @Getter
+    private volatile boolean miniPlaceholdersEnabled = false;
+
     /**
-     * Whether per-player texts, from {@link #setTextProvider} and PlaceholderAPI, are worked out again every update
-     * period. Only viewers whose text changed get a packet.
+     * Whether per-player texts, from {@link #setTextProvider}, PlaceholderAPI and MiniPlaceholders, are worked out
+     * again every update period. Only viewers whose text changed get a packet.
      */
     @Setter @Getter @Accessors(chain = true)
     private boolean placeholderRefresh = true;
@@ -95,6 +99,12 @@ public class TextHologram extends Hologram<TextHologram> {
 
     public TextHologram setPlaceholderApiEnabled(boolean placeholderApiEnabled) {
         this.placeholderApiEnabled = placeholderApiEnabled;
+        countPerPlayerText();
+        return this;
+    }
+
+    public TextHologram setMiniPlaceholdersEnabled(boolean miniPlaceholdersEnabled) {
+        this.miniPlaceholdersEnabled = miniPlaceholdersEnabled;
         countPerPlayerText();
         return this;
     }
@@ -127,14 +137,15 @@ public class TextHologram extends Hologram<TextHologram> {
 
     // Never false while hasPerPlayerText() is true. A subclass may override that, so it always counts.
     private boolean mayHavePerPlayerText() {
-        return this.textProvider != null || this.placeholderApiEnabled || getClass() != TextHologram.class;
+        return this.textProvider != null || this.placeholderApiEnabled || this.miniPlaceholdersEnabled
+                || getClass() != TextHologram.class;
     }
 
-    private final Map<UUID, String> sentTexts = new ConcurrentHashMap<>();
+    private final Map<UUID, ViewerText> sentTexts = new ConcurrentHashMap<>();
 
     private static final long PENDING_TEXT_NANOS = 1_000_000_000L;
 
-    private record PendingText(String text, long offeredAt) {}
+    private record PendingText(ViewerText text, long offeredAt) {}
 
     private final Map<UUID, PendingText> pendingTexts = new ConcurrentHashMap<>();
 
@@ -143,7 +154,7 @@ public class TextHologram extends Hologram<TextHologram> {
      * second time when its packet goes out.
      */
     @ApiStatus.Internal
-    public void offerPendingText(UUID viewer, String text) {
+    public void offerPendingText(UUID viewer, ViewerText text) {
         this.pendingTexts.put(viewer, new PendingText(text, System.nanoTime()));
     }
 
@@ -152,7 +163,7 @@ public class TextHologram extends Hologram<TextHologram> {
      * trust and counts as none.
      */
     @ApiStatus.Internal
-    public @Nullable String takePendingText(UUID viewer) {
+    public @Nullable ViewerText takePendingText(UUID viewer) {
         PendingText pending = this.pendingTexts.remove(viewer);
         if (pending == null || System.nanoTime() - pending.offeredAt() > PENDING_TEXT_NANOS) return null;
         return pending.text();
@@ -223,6 +234,7 @@ public class TextHologram extends Hologram<TextHologram> {
         copy.maxPlayerRenderDistanceSquared = this.maxPlayerRenderDistanceSquared;
         copy.setViewCondition(this.viewCondition);
         copy.placeholderApiEnabled = this.placeholderApiEnabled;
+        copy.miniPlaceholdersEnabled = this.miniPlaceholdersEnabled;
         copy.placeholderRefresh = this.placeholderRefresh;
         copy.textProvider = this.textProvider;
         return copy;
@@ -413,7 +425,15 @@ public class TextHologram extends Hologram<TextHologram> {
      */
     public Component getTextForPlayer(Player player) {
         if (!hasPerPlayerText()) return this.text;
-        return MiniMessage.get(replaceFontImages(getRawTextFor(player)));
+        ViewerText text = getViewerText(player);
+        return text.parsed() != null ? text.parsed() : MiniMessage.get(replaceFontImages(text.raw()));
+    }
+
+    @ApiStatus.Internal
+    public ViewerText getViewerText(Player player) {
+        String raw = getRawTextFor(player);
+        if (!miniPlaceholdersEnabled) return new ViewerText(raw, null);
+        return new ViewerText(raw, MiniPlaceholdersHook.parse(player, raw, this::replaceFontImages));
     }
 
     /**
@@ -428,10 +448,12 @@ public class TextHologram extends Hologram<TextHologram> {
     }
 
     /**
-     * Whether viewers can see different texts, because of a text provider or PlaceholderAPI.
+     * Whether viewers can see different texts, because of a text provider, PlaceholderAPI or MiniPlaceholders.
      */
     public boolean hasPerPlayerText() {
-        return textProvider != null || (placeholderApiEnabled && PlaceholderAPIHook.isEnabled());
+        return textProvider != null
+                || (placeholderApiEnabled && PlaceholderAPIHook.isEnabled())
+                || (miniPlaceholdersEnabled && MiniPlaceholdersHook.isEnabled());
     }
 
     /**
