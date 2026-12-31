@@ -34,6 +34,13 @@
 - **Types**    
 Text, blocks, items, pictures and animated GIFs (as text or on maps), leaderboards (classic, paged, switchable, single display), podium, progress bars, paged holograms, hover menus, particle text and images, item labels  
 
+<div align="center">
+  <img width="640" src="assets/gifs/leaderboard.gif" alt="Leaderboard switching between wins, coins and kills with a different transition each time">
+  <br>
+  <img width="49%" src="assets/gifs/video.gif" alt="Animated GIF playing on a wall of maps">
+  <img width="49%" src="assets/gifs/pictures.gif" alt="A banner, a spinning coin and a beating heart drawn as text, without a resource pack">
+</div>
+
 - **Dynamic Content**  
 MiniMessage formatting, per-player text with PlaceholderAPI, [MiniPlaceholders](https://modrinth.com/plugin/miniplaceholders) or neither, ItemsAdder emojis. With placeholders a packet is only sent when a viewer's text changed
 
@@ -41,6 +48,16 @@ MiniMessage formatting, per-player text with PlaceholderAPI, [MiniPlaceholders](
 Text presets: typing, blink, moving gradient, shine, scramble, rainbow, reveal, cycle  
 Motion presets: spin, floating, bounce, pulse, stretch, swing, shake, jelly, pop in/out, or your own keyframes. Interpolated on the client, one packet per keyframe instead of per tick  
 Path animations, transitions (flip, turn, squash, pop, slide, flap, drop, spin), shatter effect
+
+<div align="center">
+  <img width="800" src="assets/gifs/motions.gif" alt="Motion presets on items: spin, floating, bounce, pulse, stretch, swing, shake, jelly, pop in and out">
+  <br>
+  <img width="49%" src="assets/gifs/text.gif" alt="Text presets one after another: typing, shine, moving gradient, scramble, reveal, rainbow, blink, cycle">
+  <img width="49%" src="assets/gifs/transitions.gif" alt="A sign changing its text with every transition">
+  <br>
+  <img width="49%" src="assets/gifs/paths.gif" alt="Items flying on a circle and a rocket following a curve">
+  <img width="49%" src="assets/gifs/shatter.gif" alt="The word BOOM breaking into its letters">
+</div>
 
 - **Mechanics**  
 Entity attachment, per-player visibility, view permission and view conditions, view distance control, click boxes with a cancellable `HologramInteractEvent`, `HologramShowEvent` and `HologramHideEvent` when a player starts or stops seeing a hologram
