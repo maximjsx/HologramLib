@@ -36,10 +36,10 @@ Text, blocks, items, pictures and animated GIFs (as text or on maps), leaderboar
 
 <div align="center">
   <img width="800" src="assets/gifs/leaderboard.gif" alt="Two leaderboards switching between stats with different transitions, a podium with player heads between them">
+  <br><br>
+  <img width="800" src="assets/gifs/video.gif" alt="Three animals watching a video on a big wall of maps: a coast, a sunset, a tram in Sofia">
   <br>
-  <img width="640" src="assets/gifs/video.gif" alt="Three animals watching a film on a wall of maps">
-  <br>
-  <sub>A GIF on maps. Film: <a href="https://peach.blender.org/">Big Buck Bunny</a>, (c) Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></sub>
+  <sub>A GIF on maps. Footage from <a href="https://pixabay.com/videos/">Pixabay</a></sub>
 </div>
 
 - **Dynamic Content**  
