@@ -35,10 +35,11 @@
 Text, blocks, items, pictures and animated GIFs (as text or on maps), leaderboards (classic, paged, switchable, single display), podium, progress bars, paged holograms, hover menus, particle text and images, item labels  
 
 <div align="center">
-  <img width="640" src="assets/gifs/leaderboard.gif" alt="Leaderboard switching between wins, coins and kills with a different transition each time">
+  <img width="800" src="assets/gifs/leaderboard.gif" alt="Two leaderboards switching between stats with different transitions, a podium with player heads between them">
   <br>
-  <img width="49%" src="assets/gifs/video.gif" alt="Animated GIF playing on a wall of maps">
-  <img width="49%" src="assets/gifs/pictures.gif" alt="A banner, a spinning coin and a beating heart drawn as text, without a resource pack">
+  <img width="640" src="assets/gifs/video.gif" alt="Three animals watching a film on a wall of maps">
+  <br>
+  <sub>A GIF on maps. Film: <a href="https://peach.blender.org/">Big Buck Bunny</a>, (c) Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></sub>
 </div>
 
 - **Dynamic Content**  
@@ -61,6 +62,12 @@ Path animations, transitions (flip, turn, squash, pop, slide, flap, drop, spin),
 
 - **Mechanics**  
 Entity attachment, per-player visibility, view permission and view conditions, view distance control, click boxes with a cancellable `HologramInteractEvent`, `HologramShowEvent` and `HologramHideEvent` when a player starts or stops seeing a hologram
+
+<div align="center">
+  <img width="720" src="assets/gifs/menu.gif" alt="A player clicks menu buttons: the sun goes down, fireworks go off, the sun comes back up">
+  <br>
+  <img width="640" src="assets/gifs/nametags.gif" alt="Name tags with hearts attached to two sheep and an iron golem, losing hearts with every hit">
+</div>
 
 - **Standalone plugin**  
 Persistent holograms in `holograms.yml`, saved off the main thread with a backup, `/hologramlib` command, click actions, import from DecentHolograms, FancyHolograms and HolographicDisplays    
